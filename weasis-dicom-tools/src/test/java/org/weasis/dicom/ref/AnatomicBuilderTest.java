@@ -149,6 +149,14 @@ class AnatomicBuilderTest {
     }
 
     @Test
+    void lookups_by_code_with_null_return_null() {
+      // a Body Part Examined term outside the tables is a region without a code
+      assertNull(AnatomicBuilder.getBodyPartFromCode(null));
+      assertNull(AnatomicBuilder.getAnatomicModifierFromCode(null));
+      assertNull(AnatomicBuilder.getSurfacePartFromCode(null));
+    }
+
+    @Test
     void getBodyPartFromCode_with_invalid_code_returns_null() {
       assertNull(BodyPart.fromCode("invalid_code"));
     }

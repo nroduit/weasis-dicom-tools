@@ -521,7 +521,7 @@ public final class AnatomicBuilder {
    * @return the matching body part, or {@code null} if not found
    */
   public static BodyPart getBodyPartFromCode(String code) {
-    return CODE_TO_BODY_PART.get(code);
+    return code == null ? null : CODE_TO_BODY_PART.get(code);
   }
 
   /**
@@ -597,7 +597,7 @@ public final class AnatomicBuilder {
    * @return the matching modifier, or {@code null} if not found
    */
   public static AnatomicModifier getAnatomicModifierFromCode(String code) {
-    return CODE_TO_ANATOMIC_MODIFIER.get(code);
+    return code == null ? null : CODE_TO_ANATOMIC_MODIFIER.get(code);
   }
 
   /**
@@ -607,7 +607,7 @@ public final class AnatomicBuilder {
    * @return the matching surface part, or {@code null} if not found
    */
   public static SurfacePart getSurfacePartFromCode(String code) {
-    return CODE_TO_SURFACE_PART.get(code);
+    return code == null ? null : CODE_TO_SURFACE_PART.get(code);
   }
 
   /**

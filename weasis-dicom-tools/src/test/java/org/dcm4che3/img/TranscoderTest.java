@@ -1016,7 +1016,13 @@ class TranscoderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {UID.JPEG2000Lossless, UID.JPEGLosslessSV1, UID.JPEGLSLossless})
+    @ValueSource(
+        strings = {
+          UID.JPEG2000Lossless,
+          UID.JPEGLosslessSV1,
+          UID.JPEGLSLossless,
+          UID.JPEGXLLossless
+        })
     void transcode_YBR_422_DICOM_to_lossless_formats(String losslessUID) throws Exception {
       var testCase =
           RealImageTestCase.builder()

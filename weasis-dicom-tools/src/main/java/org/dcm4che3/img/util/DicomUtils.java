@@ -134,7 +134,7 @@ public final class DicomUtils {
    */
   public static boolean isJpegXL(String uid) {
     return switch (uid) {
-      case UID.JPEG2000Lossless, UID.JPEGXLJPEGRecompression, UID.JPEGXL -> true;
+      case UID.JPEGXLLossless, UID.JPEGXLJPEGRecompression, UID.JPEGXL -> true;
       default -> false;
     };
   }

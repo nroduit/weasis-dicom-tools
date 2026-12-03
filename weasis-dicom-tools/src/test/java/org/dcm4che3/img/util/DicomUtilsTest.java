@@ -153,6 +153,20 @@ class DicomUtilsTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {UID.JPEGXLLossless, UID.JPEGXLJPEGRecompression, UID.JPEGXL})
+    @DisplayName("Recognize JPEG XL transfer syntaxes")
+    void testIsJpegXLTrue(String uid) {
+      assertTrue(DicomUtils.isJpegXL(uid));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1234", UID.JPEG2000Lossless, UID.JPEG2000, UID.JPEGLSLossless})
+    @DisplayName("Reject non-JPEG XL transfer syntaxes")
+    void testIsJpegXLFalse(String uid) {
+      assertFalse(DicomUtils.isJpegXL(uid));
+    }
+
+    @ParameterizedTest
     @ValueSource(
         strings = {UID.ImplicitVRLittleEndian, UID.ExplicitVRLittleEndian, UID.ExplicitVRBigEndian})
     @DisplayName("Recognize native transfer syntaxes")

@@ -155,19 +155,18 @@ final class HttpAuthorization {
     }
     return builder
         .buildAsync(uri, listener)
-        .exceptionallyCompose(
-            ex -> {
-              Throwable cause = ex instanceof CompletionException ? ex.getCause() : ex;
-              if (retry
-                  && cause instanceof WebSocketHandshakeException handshake
-                  && isRejected(
-                      credentials,
-                      handshake.getResponse().statusCode(),
-                      handshake.getResponse().headers())) {
-                auth.invalidate(credentials);
-                return connect(auth, builders, uri, listener, false);
-              }
-              return CompletableFuture.failedFuture(cause);
-            });
+        .exceptionallyCompose(ex -> {
+          Throwable cause = ex instanceof CompletionException ? ex.getCause() : ex;
+          if (retry
+              && cause instanceof WebSocketHandshakeException handshake
+              && isRejected(
+                  credentials,
+                  handshake.getResponse().statusCode(),
+                  handshake.getResponse().headers())) {
+            auth.invalidate(credentials);
+            return connect(auth, builders, uri, listener, false);
+          }
+          return CompletableFuture.failedFuture(cause);
+        });
   }
 }

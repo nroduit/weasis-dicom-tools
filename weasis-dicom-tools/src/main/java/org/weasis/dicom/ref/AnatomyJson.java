@@ -47,13 +47,12 @@ public final class AnatomyJson {
     JsonArrayBuilder modifiers = Json.createArrayBuilder();
     region.getModifiers().stream()
         .sorted(Comparator.comparing(AnatomicModifier::getCodeValue))
-        .forEach(
-            m ->
-                modifiers.add(
-                    Json.createObjectBuilder()
-                        .add("scheme", m.getCodingScheme().getDesignator()) // NON-NLS
-                        .add("code", m.getCodeValue()) // NON-NLS
-                        .add("meaning", m.getCodeMeaning()))); // NON-NLS
+        .forEach(m ->
+            modifiers.add(
+                Json.createObjectBuilder()
+                    .add("scheme", m.getCodingScheme().getDesignator()) // NON-NLS
+                    .add("code", m.getCodeValue()) // NON-NLS
+                    .add("meaning", m.getCodeMeaning()))); // NON-NLS
     b.add("modifiers", modifiers); // NON-NLS
     addOrNull(
         b, "laterality", StringUtil.hasText(laterality) ? laterality.trim() : null); // NON-NLS

@@ -690,16 +690,14 @@ class DicomOutputDataTest {
       var outputData =
           new DicomOutputData(maxValueImage, testDescriptor, UID.ExplicitVRLittleEndian);
 
-      assertDoesNotThrow(
-          () -> {
-            var baos = new ByteArrayOutputStream();
-            try (var dos = new DicomOutputStream(baos, outputData.getTsuid())) {
-              var dataSet = new Attributes(testAttributes);
-              dos.writeFileMetaInformation(
-                  dataSet.createFileMetaInformation(outputData.getTsuid()));
-              outputData.writeRawImageData(dos, dataSet);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        var baos = new ByteArrayOutputStream();
+        try (var dos = new DicomOutputStream(baos, outputData.getTsuid())) {
+          var dataSet = new Attributes(testAttributes);
+          dos.writeFileMetaInformation(dataSet.createFileMetaInformation(outputData.getTsuid()));
+          outputData.writeRawImageData(dos, dataSet);
+        }
+      });
     }
   }
 }

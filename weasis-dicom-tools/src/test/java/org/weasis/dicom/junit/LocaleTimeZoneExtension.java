@@ -35,17 +35,15 @@ class LocaleTimeZoneExtension implements BeforeEachCallback, AfterEachCallback {
   public void beforeEach(ExtensionContext context) {
     Store store = context.getStore(NAMESPACE);
     findAnnotation(context, DefaultLocale.class)
-        .ifPresent(
-            loc -> {
-              store.put(LOCALE_KEY, Locale.getDefault());
-              Locale.setDefault(toLocale(loc));
-            });
+        .ifPresent(loc -> {
+          store.put(LOCALE_KEY, Locale.getDefault());
+          Locale.setDefault(toLocale(loc));
+        });
     findAnnotation(context, DefaultTimeZone.class)
-        .ifPresent(
-            tz -> {
-              store.put(TIMEZONE_KEY, TimeZone.getDefault());
-              TimeZone.setDefault(TimeZone.getTimeZone(tz.value()));
-            });
+        .ifPresent(tz -> {
+          store.put(TIMEZONE_KEY, TimeZone.getDefault());
+          TimeZone.setDefault(TimeZone.getTimeZone(tz.value()));
+        });
   }
 
   @Override

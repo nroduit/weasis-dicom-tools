@@ -254,12 +254,10 @@ class OverlayDataTest {
       var descriptor = createTestImageDescriptor(List.of(overlayData));
       var params = new TestDicomImageReadParam().withOverlayColor(overlayColor);
 
-      assertDoesNotThrow(
-          () -> {
-            var result =
-                OverlayData.getOverlayImage(sourceImage, currentImage, descriptor, params, 0);
-            assertNotNull(result);
-          });
+      assertDoesNotThrow(() -> {
+        var result = OverlayData.getOverlayImage(sourceImage, currentImage, descriptor, params, 0);
+        assertNotNull(result);
+      });
       sourceImage.close();
       currentImage.close();
     }
@@ -414,12 +412,11 @@ class OverlayDataTest {
               OverlayData.getOverlayImage(source, List.of(multiFrameOverlay), 2),
               OverlayData.getOverlayImage(source, List.of(multiFrameOverlay), 5));
 
-      frames.forEach(
-          frame -> {
-            assertNotNull(frame);
-            assertEquals(source.width(), frame.width());
-            assertEquals(source.height(), frame.height());
-          });
+      frames.forEach(frame -> {
+        assertNotNull(frame);
+        assertEquals(source.width(), frame.width());
+        assertEquals(source.height(), frame.height());
+      });
     }
 
     @Test
@@ -445,11 +442,10 @@ class OverlayDataTest {
       var overlay = createTestOverlayData();
       var source = new ImageCV(5, 5, CvType.CV_8UC1);
 
-      assertDoesNotThrow(
-          () -> {
-            var result = OverlayData.getOverlayImage(source, List.of(overlay), frameIndex);
-            assertNotNull(result);
-          });
+      assertDoesNotThrow(() -> {
+        var result = OverlayData.getOverlayImage(source, List.of(overlay), frameIndex);
+        assertNotNull(result);
+      });
       source.close();
     }
   }
@@ -523,11 +519,10 @@ class OverlayDataTest {
     void should_handle_zero_sized_overlays() {
       var zeroSizedOverlay = new OverlayData(0, 0, 0, 1, 1, new int[] {1, 1}, new byte[] {});
       try (var source = new ImageCV(5, 5, CvType.CV_8UC1)) {
-        assertDoesNotThrow(
-            () -> {
-              var result = OverlayData.getOverlayImage(source, List.of(zeroSizedOverlay), 0);
-              assertNotNull(result);
-            });
+        assertDoesNotThrow(() -> {
+          var result = OverlayData.getOverlayImage(source, List.of(zeroSizedOverlay), 0);
+          assertNotNull(result);
+        });
       }
     }
 
@@ -536,11 +531,10 @@ class OverlayDataTest {
       var overlayOutOfBounds =
           new OverlayData(0, 10, 10, 1, 1, new int[] {1, 1}, new byte[] {1, 2});
       try (var source = new ImageCV(5, 5, CvType.CV_8UC1)) {
-        assertDoesNotThrow(
-            () -> {
-              var result = OverlayData.getOverlayImage(source, List.of(overlayOutOfBounds), 0);
-              assertNotNull(result);
-            });
+        assertDoesNotThrow(() -> {
+          var result = OverlayData.getOverlayImage(source, List.of(overlayOutOfBounds), 0);
+          assertNotNull(result);
+        });
       }
     }
 
@@ -550,11 +544,10 @@ class OverlayDataTest {
           new OverlayData(0, 2, 2, 1, 1, new int[] {100, 100}, new byte[] {1, 2, 3, 4});
       var source = new ImageCV(5, 5, CvType.CV_8UC1);
 
-      assertDoesNotThrow(
-          () -> {
-            var result = OverlayData.getOverlayImage(source, List.of(overlayWithLargeOrigin), 0);
-            assertNotNull(result);
-          });
+      assertDoesNotThrow(() -> {
+        var result = OverlayData.getOverlayImage(source, List.of(overlayWithLargeOrigin), 0);
+        assertNotNull(result);
+      });
 
       source.close();
     }
@@ -566,11 +559,10 @@ class OverlayDataTest {
       var overlay = new OverlayData(0, 10, 10, 1, 1, new int[] {1, 1}, largeData);
       var source = new ImageCV(15, 15, CvType.CV_8UC1);
 
-      assertDoesNotThrow(
-          () -> {
-            var result = OverlayData.getOverlayImage(source, List.of(overlay), 0);
-            assertNotNull(result);
-          });
+      assertDoesNotThrow(() -> {
+        var result = OverlayData.getOverlayImage(source, List.of(overlay), 0);
+        assertNotNull(result);
+      });
 
       source.close();
     }

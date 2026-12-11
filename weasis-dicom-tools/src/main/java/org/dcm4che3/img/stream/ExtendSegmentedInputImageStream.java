@@ -100,16 +100,15 @@ public record ExtendSegmentedInputImageStream(
 
   private static void validateSegmentValues(long[] segmentPositions, int[] segmentLengths) {
     IntStream.range(0, segmentPositions.length)
-        .forEach(
-            i -> {
-              if (segmentPositions[i] < 0) {
-                throw new IllegalArgumentException(
-                    "Segment position cannot be negative: " + segmentPositions[i]);
-              }
-              if (segmentLengths[i] <= 0) {
-                throw new IllegalArgumentException(
-                    "Segment length must be positive: " + segmentLengths[i]);
-              }
-            });
+        .forEach(i -> {
+          if (segmentPositions[i] < 0) {
+            throw new IllegalArgumentException(
+                "Segment position cannot be negative: " + segmentPositions[i]);
+          }
+          if (segmentLengths[i] <= 0) {
+            throw new IllegalArgumentException(
+                "Segment length must be positive: " + segmentLengths[i]);
+          }
+        });
   }
 }

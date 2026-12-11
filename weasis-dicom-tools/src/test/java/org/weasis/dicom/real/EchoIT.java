@@ -313,11 +313,10 @@ class EchoIT {
     @DisplayName("Should work with all enabled configurations")
     Iterable<DynamicTest> should_work_with_all_enabled_configurations() {
       return DicomTestConfig.getEnabledConfigurations().stream()
-          .map(
-              configName ->
-                  DynamicTest.dynamicTest(
-                      "Echo test with " + configName + " configuration",
-                      () -> testEchoWithSpecificConfiguration(configName)))
+          .map(configName ->
+              DynamicTest.dynamicTest(
+                  "Echo test with " + configName + " configuration",
+                  () -> testEchoWithSpecificConfiguration(configName)))
           .toList();
     }
 
@@ -393,11 +392,10 @@ class EchoIT {
 
     static boolean isTlsConfigurationAvailable() {
       return DicomTestConfig.getAvailableConfigurations().stream()
-          .anyMatch(
-              config -> {
-                var serverConfig = DicomTestConfig.getServerConfig(config);
-                return serverConfig.tlsEnabled() && serverConfig.enabled();
-              });
+          .anyMatch(config -> {
+            var serverConfig = DicomTestConfig.getServerConfig(config);
+            return serverConfig.tlsEnabled() && serverConfig.enabled();
+          });
     }
 
     private void testEchoWithSpecificConfiguration(String configName) {
@@ -491,27 +489,23 @@ class EchoIT {
       var futures =
           java.util.concurrent.CompletableFuture.allOf(
               java.util.stream.IntStream.range(0, concurrentOperations)
-                  .mapToObj(
-                      i ->
-                          java.util.concurrent.CompletableFuture.supplyAsync(
-                              () -> {
-                                try {
-                                  LOGGER.info("Starting concurrent echo operation " + (i + 1));
-                                  return Echo.process(callingNode, calledNode);
-                                } catch (Exception e) {
-                                  throw new RuntimeException(
-                                      "Concurrent echo " + (i + 1) + " failed", e);
-                                }
-                              }))
+                  .mapToObj(i ->
+                      java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+                        try {
+                          LOGGER.info("Starting concurrent echo operation " + (i + 1));
+                          return Echo.process(callingNode, calledNode);
+                        } catch (Exception e) {
+                          throw new RuntimeException("Concurrent echo " + (i + 1) + " failed", e);
+                        }
+                      }))
                   .toArray(java.util.concurrent.CompletableFuture[]::new));
 
       var results =
           futures
-              .thenApply(
-                  v ->
-                      java.util.stream.IntStream.range(0, concurrentOperations)
-                          .mapToObj(i -> futures.join())
-                          .toList())
+              .thenApply(v ->
+                  java.util.stream.IntStream.range(0, concurrentOperations)
+                      .mapToObj(i -> futures.join())
+                      .toList())
               .get();
 
       // Then

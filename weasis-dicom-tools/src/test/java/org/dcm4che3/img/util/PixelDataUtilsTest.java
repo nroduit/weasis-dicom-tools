@@ -52,14 +52,14 @@ class PixelDataUtilsTest {
     @CsvSource(
         textBlock =
             """
-                    1, false, 0.0, 1.0
-                    8, false, 0.0, 255.0
-                    16, false, 0.0, 65535.0
-                    8, true, -128.0, 127.0
-                    16, true, -32768.0, 32767.0
-                    12, false, 0.0, 4095.0
-                    12, true, -2048.0, 2047.0
-                    """)
+            1, false, 0.0, 1.0
+            8, false, 0.0, 255.0
+            16, false, 0.0, 65535.0
+            8, true, -128.0, 127.0
+            16, true, -32768.0, 32767.0
+            12, false, 0.0, 4095.0
+            12, true, -2048.0, 2047.0
+            """)
     void should_return_correct_ranges_for_valid_bit_depths_and_signedness(
         int bitsStored, boolean signed, double expectedMin, double expectedMax) {
       var result = PixelDataUtils.getMinMax(bitsStored, signed);

@@ -135,13 +135,12 @@ class CstoreIT {
       var progressUpdates = new AtomicInteger(0);
       var completedFiles = new AtomicReference<String>();
 
-      progress.addProgressListener(
-          p -> {
-            progressUpdates.incrementAndGet();
-            if (p.getProcessedFile() != null) {
-              completedFiles.set(p.getProcessedFile().toString());
-            }
-          });
+      progress.addProgressListener(p -> {
+        progressUpdates.incrementAndGet();
+        if (p.getProcessedFile() != null) {
+          completedFiles.set(p.getProcessedFile().toString());
+        }
+      });
 
       // When
       var state = CStore.process(callingNode, calledNode, testFiles, progress);
@@ -376,11 +375,10 @@ class CstoreIT {
 
     static boolean isTlsConfigurationAvailable() {
       return DicomTestConfig.getAvailableConfigurations().stream()
-          .anyMatch(
-              config -> {
-                var serverConfig = DicomTestConfig.getServerConfig(config);
-                return serverConfig.tlsEnabled() && serverConfig.enabled();
-              });
+          .anyMatch(config -> {
+            var serverConfig = DicomTestConfig.getServerConfig(config);
+            return serverConfig.tlsEnabled() && serverConfig.enabled();
+          });
     }
   }
 
@@ -403,15 +401,14 @@ class CstoreIT {
       var filesProcessed = new AtomicInteger(0);
       var latch = new CountDownLatch(1);
 
-      progress.addProgressListener(
-          p -> {
-            if (p.getProcessedFile() != null) {
-              filesProcessed.incrementAndGet();
-            }
-            if (p.isLastFailed() || filesProcessed.get() >= multipleFiles.size()) {
-              latch.countDown();
-            }
-          });
+      progress.addProgressListener(p -> {
+        if (p.getProcessedFile() != null) {
+          filesProcessed.incrementAndGet();
+        }
+        if (p.isLastFailed() || filesProcessed.get() >= multipleFiles.size()) {
+          latch.countDown();
+        }
+      });
 
       // When
       var state = CStore.process(callingNode, calledNode, multipleFiles, progress);
@@ -427,13 +424,12 @@ class CstoreIT {
       var progress = new DicomProgress();
       var cancelled = new AtomicBoolean(false);
 
-      progress.addProgressListener(
-          p -> {
-            if (!cancelled.get()) {
-              progress.cancel();
-              cancelled.set(true);
-            }
-          });
+      progress.addProgressListener(p -> {
+        if (!cancelled.get()) {
+          progress.cancel();
+          cancelled.set(true);
+        }
+      });
 
       // When
       var state = CStore.process(callingNode, calledNode, testFiles, progress);
@@ -458,13 +454,12 @@ class CstoreIT {
       var filesStored = new AtomicInteger(0);
       var latch = new CountDownLatch(1);
 
-      localProgress.addProgressListener(
-          p -> {
-            if (p.getProcessedFile() != null) {
-              filesStored.incrementAndGet();
-              latch.countDown();
-            }
-          });
+      localProgress.addProgressListener(p -> {
+        if (p.getProcessedFile() != null) {
+          filesStored.incrementAndGet();
+          latch.countDown();
+        }
+      });
 
       var localCalledNode = new DicomNode(calledNode.getAet(), "localhost", calledNode.getPort());
 
@@ -501,18 +496,17 @@ class CstoreIT {
       // Then
       var results =
           CompletableFuture.allOf(futures)
-              .thenApply(
-                  v -> {
-                    var states = new DicomState[numOperations];
-                    for (int i = 0; i < numOperations; i++) {
-                      try {
-                        states[i] = (DicomState) futures[i].get();
-                      } catch (Exception e) {
-                        throw new RuntimeException("Failed to get result", e);
-                      }
-                    }
-                    return states;
-                  });
+              .thenApply(v -> {
+                var states = new DicomState[numOperations];
+                for (int i = 0; i < numOperations; i++) {
+                  try {
+                    states[i] = (DicomState) futures[i].get();
+                  } catch (Exception e) {
+                    throw new RuntimeException("Failed to get result", e);
+                  }
+                }
+                return states;
+              });
 
       try {
         var states = results.get(TEST_TIMEOUT.toSeconds(), TimeUnit.SECONDS);

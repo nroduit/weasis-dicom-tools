@@ -398,14 +398,13 @@ class DicomStowRSTest {
 
       verify(mockHttpClient)
           .send(
-              argThat(
-                  request -> {
-                    Map<String, java.util.List<String>> headers = request.headers().map();
-                    return headers.containsKey("Authorization")
-                        && headers.containsKey("X-Custom-Header")
-                        && headers.containsKey("User-Agent")
-                        && headers.get("User-Agent").contains(TEST_USER_AGENT);
-                  }),
+              argThat(request -> {
+                Map<String, java.util.List<String>> headers = request.headers().map();
+                return headers.containsKey("Authorization")
+                    && headers.containsKey("X-Custom-Header")
+                    && headers.containsKey("User-Agent")
+                    && headers.get("User-Agent").contains(TEST_USER_AGENT);
+              }),
               any(HttpResponse.BodyHandler.class));
     }
 
@@ -509,11 +508,10 @@ class DicomStowRSTest {
     void should_handle_multiple_close_calls() {
       dicomStowRS = new DicomStowRS(testConfig);
 
-      assertDoesNotThrow(
-          () -> {
-            dicomStowRS.close();
-            dicomStowRS.close();
-          });
+      assertDoesNotThrow(() -> {
+        dicomStowRS.close();
+        dicomStowRS.close();
+      });
     }
   }
 
@@ -598,9 +596,8 @@ class DicomStowRSTest {
 
       verify(mockHttpClient)
           .send(
-              argThat(
-                  request ->
-                      request.uri().toString().equals("https://custom-server.com/dicom/studies")),
+              argThat(request ->
+                  request.uri().toString().equals("https://custom-server.com/dicom/studies")),
               any(HttpResponse.BodyHandler.class));
     }
   }

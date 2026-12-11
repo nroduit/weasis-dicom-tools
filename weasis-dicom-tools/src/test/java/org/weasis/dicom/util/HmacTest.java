@@ -480,16 +480,15 @@ class HmacTest {
 
       IntStream.range(0, threadCount)
           .parallel()
-          .forEach(
-              threadId -> {
-                for (int i = 0; i < operationsPerThread; i++) {
-                  String input = "thread-" + threadId + "-op-" + i;
-                  assertDoesNotThrow(() -> hmac.byteHash(input));
-                  assertDoesNotThrow(() -> hmac.hexHash(input));
-                  assertDoesNotThrow(() -> hmac.uidHash(input));
-                  assertDoesNotThrow(() -> hmac.scaleHash(input, 0, 100));
-                }
-              });
+          .forEach(threadId -> {
+            for (int i = 0; i < operationsPerThread; i++) {
+              String input = "thread-" + threadId + "-op-" + i;
+              assertDoesNotThrow(() -> hmac.byteHash(input));
+              assertDoesNotThrow(() -> hmac.hexHash(input));
+              assertDoesNotThrow(() -> hmac.uidHash(input));
+              assertDoesNotThrow(() -> hmac.scaleHash(input, 0, 100));
+            }
+          });
     }
   }
 

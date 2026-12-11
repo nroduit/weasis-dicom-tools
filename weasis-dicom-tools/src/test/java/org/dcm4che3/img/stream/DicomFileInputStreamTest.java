@@ -231,16 +231,15 @@ class DicomFileInputStreamTest {
 
         for (int i = 0; i < threadCount; i++) {
           var future =
-              CompletableFuture.supplyAsync(
-                  () -> {
-                    try {
-                      latch.await(); // Wait for the start signal
-                      return stream.getMetadata();
-                    } catch (Exception e) {
-                      exceptions.add(e);
-                      return null;
-                    }
-                  });
+              CompletableFuture.supplyAsync(() -> {
+                try {
+                  latch.await(); // Wait for the start signal
+                  return stream.getMetadata();
+                } catch (Exception e) {
+                  exceptions.add(e);
+                  return null;
+                }
+              });
           futures.add(future);
         }
 
@@ -329,24 +328,22 @@ class DicomFileInputStreamTest {
 
     @Test
     void should_handle_try_with_resources_correctly() {
-      assertDoesNotThrow(
-          () -> {
-            try (var stream = new DicomFileInputStream(validDicomFile)) {
-              stream.getMetadata();
-              stream.getImageDescriptor();
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var stream = new DicomFileInputStream(validDicomFile)) {
+          stream.getMetadata();
+          stream.getImageDescriptor();
+        }
+      });
     }
 
     @Test
     void should_handle_multiple_close_calls_safely() throws IOException {
       try (var stream = new DicomFileInputStream(validDicomFile)) {
-        assertDoesNotThrow(
-            () -> {
-              stream.close();
-              stream.close();
-              stream.close();
-            });
+        assertDoesNotThrow(() -> {
+          stream.close();
+          stream.close();
+          stream.close();
+        });
       }
     }
   }

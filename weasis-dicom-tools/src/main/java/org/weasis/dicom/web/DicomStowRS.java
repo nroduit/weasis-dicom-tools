@@ -218,12 +218,11 @@ public class DicomStowRS implements AutoCloseable {
       return null;
     }
     return failed.stream()
-        .map(
-            item ->
-                item.getString(Tag.ReferencedSOPInstanceUID, "unknown SOP Instance UID")
-                    + " (failure reason "
-                    + item.getInt(Tag.FailureReason, -1)
-                    + ")")
+        .map(item ->
+            item.getString(Tag.ReferencedSOPInstanceUID, "unknown SOP Instance UID")
+                + " (failure reason "
+                + item.getInt(Tag.FailureReason, -1)
+                + ")")
         .collect(Collectors.joining(", "));
   }
 
@@ -342,9 +341,8 @@ public class DicomStowRS implements AutoCloseable {
   private static void logHeaders(String prefix, HttpHeaders headers) {
     headers
         .map()
-        .forEach(
-            (name, values) ->
-                values.forEach(value -> LOGGER.debug("{}{}: {}", prefix, name, value)));
+        .forEach((name, values) ->
+            values.forEach(value -> LOGGER.debug("{}{}: {}", prefix, name, value)));
     LOGGER.debug(prefix.trim());
   }
 

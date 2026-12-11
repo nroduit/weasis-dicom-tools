@@ -612,12 +612,11 @@ class StoreFromStreamSCUTest {
 
     @Test
     void should_handle_multiple_trigger_calls() {
-      assertDoesNotThrow(
-          () -> {
-            storeFromStreamSCU.triggerCloseExecutor();
-            storeFromStreamSCU.triggerCloseExecutor();
-            storeFromStreamSCU.triggerCloseExecutor();
-          });
+      assertDoesNotThrow(() -> {
+        storeFromStreamSCU.triggerCloseExecutor();
+        storeFromStreamSCU.triggerCloseExecutor();
+        storeFromStreamSCU.triggerCloseExecutor();
+      });
     }
   }
 
@@ -811,15 +810,14 @@ class StoreFromStreamSCUTest {
 
         // Start the operation in a separate thread with a timeout
         CompletableFuture<Void> future =
-            CompletableFuture.runAsync(
-                () -> {
-                  try {
-                    storeFromStreamSCU.prepareTransfer(
-                        mockDeviceOpService, "new_uid", TEST_CUID, TEST_TSUID);
-                  } catch (IOException e) {
-                    throw new RuntimeException(e);
-                  }
-                });
+            CompletableFuture.runAsync(() -> {
+              try {
+                storeFromStreamSCU.prepareTransfer(
+                    mockDeviceOpService, "new_uid", TEST_CUID, TEST_TSUID);
+              } catch (IOException e) {
+                throw new RuntimeException(e);
+              }
+            });
 
         // Wait for a short time, then interrupt to simulate timeout
         Thread.sleep(100);
@@ -833,26 +831,24 @@ class StoreFromStreamSCUTest {
         long startTime = System.currentTimeMillis();
 
         CompletableFuture<Void> future =
-            CompletableFuture.runAsync(
-                () -> {
-                  try {
-                    storeFromStreamSCU.prepareTransfer(
-                        mockDeviceOpService, "new_uid", TEST_CUID, TEST_TSUID);
-                  } catch (IOException ex) {
-                    throw new RuntimeException(ex);
-                  }
-                });
-
-        // Remove the persistent UID after a short delay to allow completion
-        CompletableFuture.runAsync(
-            () -> {
+            CompletableFuture.runAsync(() -> {
               try {
-                Thread.sleep(50);
-                storeFromStreamSCU.removeIUIDProcessed("persistent_uid");
-              } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
+                storeFromStreamSCU.prepareTransfer(
+                    mockDeviceOpService, "new_uid", TEST_CUID, TEST_TSUID);
+              } catch (IOException ex) {
+                throw new RuntimeException(ex);
               }
             });
+
+        // Remove the persistent UID after a short delay to allow completion
+        CompletableFuture.runAsync(() -> {
+          try {
+            Thread.sleep(50);
+            storeFromStreamSCU.removeIUIDProcessed("persistent_uid");
+          } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+          }
+        });
 
         assertDoesNotThrow(() -> future.get(10, TimeUnit.SECONDS));
 
@@ -875,15 +871,14 @@ class StoreFromStreamSCUTest {
       // Interrupt the current thread during the operation
       Thread currentThread = Thread.currentThread();
       Thread interruptThread =
-          new Thread(
-              () -> {
-                try {
-                  TimeUnit.MILLISECONDS.sleep(100);
-                  currentThread.interrupt();
-                } catch (InterruptedException e) {
-                  Thread.currentThread().interrupt();
-                }
-              });
+          new Thread(() -> {
+            try {
+              TimeUnit.MILLISECONDS.sleep(100);
+              currentThread.interrupt();
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          });
       interruptThread.start();
 
       // This should handle the interrupt gracefully
@@ -1047,11 +1042,10 @@ class StoreFromStreamSCUTest {
     void should_handle_progress_listeners() {
       var progressListenerCalled = new boolean[] {false};
 
-      dicomProgress.addProgressListener(
-          progress -> {
-            progressListenerCalled[0] = true;
-            assertEquals(dicomProgress, progress);
-          });
+      dicomProgress.addProgressListener(progress -> {
+        progressListenerCalled[0] = true;
+        assertEquals(dicomProgress, progress);
+      });
 
       Attributes testAttributes = new Attributes();
       testAttributes.setInt(Tag.Status, VR.US, Status.Success);

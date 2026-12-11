@@ -101,12 +101,11 @@ public abstract class SearchQuery<T extends SearchQuery<T>> {
   /** Returns the encoded query string, without leading {@code ?}. */
   public String toQueryString() {
     List<String> params = new ArrayList<>();
-    matches.forEach(
-        (k, v) ->
-            params.add(
-                encode(k)
-                    + "="
-                    + v.stream().map(SearchQuery::encode).collect(Collectors.joining(","))));
+    matches.forEach((k, v) ->
+        params.add(
+            encode(k)
+                + "="
+                + v.stream().map(SearchQuery::encode).collect(Collectors.joining(","))));
     includeFields.forEach(f -> params.add("includefield=" + encode(f)));
     if (fuzzyMatching) {
       params.add("fuzzymatching=true");

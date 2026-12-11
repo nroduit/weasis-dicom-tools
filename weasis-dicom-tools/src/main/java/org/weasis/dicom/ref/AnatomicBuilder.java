@@ -414,13 +414,12 @@ public final class AnatomicBuilder {
           "Standard categories cannot be overridden: " + category.getContextUID());
     }
 
-    EXTENSION_CATEGORIES.updateAndGet(
-        current -> {
-          Map<CategoryBuilder, List<AnatomicItem>> updated = new LinkedHashMap<>(current);
-          updated.remove(category); // keep the new insertion order when replacing an existing entry
-          updated.put(category, copy);
-          return Collections.unmodifiableMap(updated);
-        });
+    EXTENSION_CATEGORIES.updateAndGet(current -> {
+      Map<CategoryBuilder, List<AnatomicItem>> updated = new LinkedHashMap<>(current);
+      updated.remove(category); // keep the new insertion order when replacing an existing entry
+      updated.put(category, copy);
+      return Collections.unmodifiableMap(updated);
+    });
   }
 
   /**
@@ -434,15 +433,14 @@ public final class AnatomicBuilder {
       return false;
     }
     Map<CategoryBuilder, List<AnatomicItem>> previous =
-        EXTENSION_CATEGORIES.getAndUpdate(
-            current -> {
-              if (!current.containsKey(category)) {
-                return current;
-              }
-              Map<CategoryBuilder, List<AnatomicItem>> updated = new LinkedHashMap<>(current);
-              updated.remove(category);
-              return Collections.unmodifiableMap(updated);
-            });
+        EXTENSION_CATEGORIES.getAndUpdate(current -> {
+          if (!current.containsKey(category)) {
+            return current;
+          }
+          Map<CategoryBuilder, List<AnatomicItem>> updated = new LinkedHashMap<>(current);
+          updated.remove(category);
+          return Collections.unmodifiableMap(updated);
+        });
     return previous.containsKey(category);
   }
 

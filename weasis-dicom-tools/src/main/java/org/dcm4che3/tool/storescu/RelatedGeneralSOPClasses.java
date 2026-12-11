@@ -43,12 +43,11 @@ public final class RelatedGeneralSOPClasses {
     }
     props
         .stringPropertyNames()
-        .forEach(
-            cuid -> {
-              var relatedUIDs = StringUtils.split(props.getProperty(cuid), ',');
-              var negotiation = new CommonExtendedNegotiation(cuid, UID.Storage, relatedUIDs);
-              commonExtNegs.put(cuid, negotiation);
-            });
+        .forEach(cuid -> {
+          var relatedUIDs = StringUtils.split(props.getProperty(cuid), ',');
+          var negotiation = new CommonExtendedNegotiation(cuid, UID.Storage, relatedUIDs);
+          commonExtNegs.put(cuid, negotiation);
+        });
   }
 
   /**

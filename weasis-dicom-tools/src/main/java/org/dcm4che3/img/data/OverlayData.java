@@ -239,11 +239,10 @@ public record OverlayData(
 
     context
         .embeddedOverlays()
-        .forEach(
-            overlay -> {
-              int mask = 1 << overlay.bitPosition();
-              applyEmbeddedOverlayMask(imageSource, mask, pixelData);
-            });
+        .forEach(overlay -> {
+          int mask = 1 << overlay.bitPosition();
+          applyEmbeddedOverlayMask(imageSource, mask, pixelData);
+        });
 
     applyRegularOverlays(context.overlays(), pixelData, frameIndex, dimensions.width());
 

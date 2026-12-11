@@ -256,10 +256,9 @@ public class AdvancedParams {
 
   private void syncRemoteConnection(Connection conn, Connection remote) {
     Optional.ofNullable(remote)
-        .ifPresent(
-            r -> {
-              r.setTlsProtocols(conn.getTlsProtocols());
-              r.setTlsCipherSuites(conn.getTlsCipherSuites());
-            });
+        .ifPresent(r -> {
+          r.setTlsProtocols(conn.getTlsProtocols());
+          r.setTlsCipherSuites(conn.getTlsCipherSuites());
+        });
   }
 }

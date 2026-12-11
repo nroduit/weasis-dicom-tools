@@ -479,20 +479,18 @@ class DicomStowConfigTest {
 
       // The normalizeUrl method will handle this - it may throw or handle gracefully
       // Testing the actual behavior
-      assertDoesNotThrow(
-          () -> {
-            var config = builder.build();
-            assertEquals("/studies", config.getRequestUrl());
-          });
+      assertDoesNotThrow(() -> {
+        var config = builder.build();
+        assertEquals("/studies", config.getRequestUrl());
+      });
     }
 
     @Test
     void should_build_successfully_with_minimal_valid_configuration() {
-      assertDoesNotThrow(
-          () -> {
-            var config = DicomStowConfig.builder().requestUrl("https://example.com").build();
-            assertNotNull(config);
-          });
+      assertDoesNotThrow(() -> {
+        var config = DicomStowConfig.builder().requestUrl("https://example.com").build();
+        assertNotNull(config);
+      });
     }
   }
 

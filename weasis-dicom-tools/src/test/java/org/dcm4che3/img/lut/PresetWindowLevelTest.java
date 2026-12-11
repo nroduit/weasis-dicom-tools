@@ -541,21 +541,16 @@ class PresetWindowLevelTest {
     // When - Multiple threads accessing the preset concurrently
     for (int i = 0; i < numThreads; i++) {
       var future =
-          CompletableFuture.runAsync(
-              () -> {
-                // Read operations should be thread-safe
-                assertEquals(BONE_PRESET, preset.getName(), "Name should be consistent");
-                assertEquals(BONE_WINDOW, preset.getWindow(), "Window should be consistent");
-                assertEquals(BONE_LEVEL, preset.getLevel(), "Level should be consistent");
-                assertEquals(
-                    BONE_LEVEL - BONE_WINDOW / 2.0,
-                    preset.getMinBox(),
-                    "MinBox should be consistent");
-                assertEquals(
-                    BONE_LEVEL + BONE_WINDOW / 2.0,
-                    preset.getMaxBox(),
-                    "MaxBox should be consistent");
-              });
+          CompletableFuture.runAsync(() -> {
+            // Read operations should be thread-safe
+            assertEquals(BONE_PRESET, preset.getName(), "Name should be consistent");
+            assertEquals(BONE_WINDOW, preset.getWindow(), "Window should be consistent");
+            assertEquals(BONE_LEVEL, preset.getLevel(), "Level should be consistent");
+            assertEquals(
+                BONE_LEVEL - BONE_WINDOW / 2.0, preset.getMinBox(), "MinBox should be consistent");
+            assertEquals(
+                BONE_LEVEL + BONE_WINDOW / 2.0, preset.getMaxBox(), "MaxBox should be consistent");
+          });
       futures.add(future);
     }
 

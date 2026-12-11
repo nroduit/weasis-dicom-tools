@@ -317,11 +317,10 @@ public class PrDicomObject implements PresentationStateLut {
 
   private static List<VoiItem> buildVoiItems(Attributes dcmPR) {
     return DicomObjectUtil.getSequence(dcmPR, Tag.SoftcopyVOILUTSequence).stream()
-        .map(
-            item ->
-                new VoiItem(
-                    DicomObjectUtil.getSequence(item, Tag.ReferencedImageSequence),
-                    new VoiLutModule(item)))
+        .map(item ->
+            new VoiItem(
+                DicomObjectUtil.getSequence(item, Tag.ReferencedImageSequence),
+                new VoiLutModule(item)))
         .toList();
   }
 
@@ -333,9 +332,8 @@ public class PrDicomObject implements PresentationStateLut {
     return getReferencedSeriesSequence().stream()
         .filter(
             refSeriesSeq -> seriesInstanceUID.equals(refSeriesSeq.getString(Tag.SeriesInstanceUID)))
-        .anyMatch(
-            refSeriesSeq ->
-                isImageFrameApplicable(refSeriesSeq, childTag, sopInstanceUID, referenceNumber));
+        .anyMatch(refSeriesSeq ->
+            isImageFrameApplicable(refSeriesSeq, childTag, sopInstanceUID, referenceNumber));
   }
 
   private boolean isImageFrameApplicable(
@@ -380,15 +378,14 @@ public class PrDicomObject implements PresentationStateLut {
 
   private static List<BlendingLayer> buildBlendingLayers(Attributes dcmPR) {
     return DicomObjectUtil.getSequence(dcmPR, Tag.BlendingSequence).stream()
-        .map(
-            item -> {
-              Attributes voi = item.getNestedDataset(Tag.SoftcopyVOILUTSequence);
-              return new BlendingLayer(
-                  item.getString(Tag.BlendingPosition),
-                  item.getString(Tag.StudyInstanceUID),
-                  DicomObjectUtil.getSequence(item, Tag.ReferencedSeriesSequence),
-                  voi == null ? null : new VoiLutModule(voi));
-            })
+        .map(item -> {
+          Attributes voi = item.getNestedDataset(Tag.SoftcopyVOILUTSequence);
+          return new BlendingLayer(
+              item.getString(Tag.BlendingPosition),
+              item.getString(Tag.StudyInstanceUID),
+              DicomObjectUtil.getSequence(item, Tag.ReferencedSeriesSequence),
+              voi == null ? null : new VoiLutModule(voi));
+        })
         .toList();
   }
 

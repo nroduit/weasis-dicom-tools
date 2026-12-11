@@ -199,12 +199,11 @@ class MPEG2ParserTest {
     @DisplayName("Should throw exception for invalid start code")
     void testConstructor_InvalidStartCode() throws IOException {
       when(mockChannel.read(any(ByteBuffer.class)))
-          .thenAnswer(
-              invocation -> {
-                ByteBuffer buf = invocation.getArgument(0);
-                buf.putInt(0xFFFFFFFF); // Invalid start code
-                return 4;
-              });
+          .thenAnswer(invocation -> {
+            ByteBuffer buf = invocation.getArgument(0);
+            buf.putInt(0xFFFFFFFF); // Invalid start code
+            return 4;
+          });
       when(mockChannel.position()).thenReturn(0L);
 
       assertThrows(XPEGParserException.class, () -> new MPEG2Parser(mockChannel));
@@ -223,25 +222,24 @@ class MPEG2ParserTest {
   @DisplayName("Should throw exception when sequence header not found in video packet")
   void testConstructor_SequenceHeaderNotFoundInVideoPacket() throws IOException {
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            invocation -> {
-              ByteBuffer buf = invocation.getArgument(0);
+        .thenAnswer(invocation -> {
+          ByteBuffer buf = invocation.getArgument(0);
 
-              if (buf.limit() == 4) {
-                buf.putInt(0x000001E0); // Video stream
-                return 4;
-              } else if (buf.limit() == 2) {
-                buf.putShort((short) 10); // Short packet
-                return 2;
-              } else if (buf.limit() == 3) {
-                // Never return sequence start code - just fill with invalid data
-                buf.put((byte) 0xFF);
-                buf.put((byte) 0xFF);
-                buf.put((byte) 0xFF);
-                return 3;
-              }
-              return 0;
-            });
+          if (buf.limit() == 4) {
+            buf.putInt(0x000001E0); // Video stream
+            return 4;
+          } else if (buf.limit() == 2) {
+            buf.putShort((short) 10); // Short packet
+            return 2;
+          } else if (buf.limit() == 3) {
+            // Never return sequence start code - just fill with invalid data
+            buf.put((byte) 0xFF);
+            buf.put((byte) 0xFF);
+            buf.put((byte) 0xFF);
+            return 3;
+          }
+          return 0;
+        });
 
     lenient().when(mockChannel.position()).thenReturn(0L);
     lenient().when(mockChannel.position(anyLong())).thenReturn(mockChannel);
@@ -253,55 +251,54 @@ class MPEG2ParserTest {
   @DisplayName("Should find sequence header within video packet")
   void testConstructor_FindSequenceHeaderInVideoPacket() throws IOException {
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            invocation -> {
-              ByteBuffer buf = invocation.getArgument(0);
+        .thenAnswer(invocation -> {
+          ByteBuffer buf = invocation.getArgument(0);
 
-              if (buf.limit() == 4) {
-                // First read: return video stream (triggers findSequenceHeader)
-                buf.putInt(0x000001E0);
-                return 4;
-              } else if (buf.limit() == 2) {
-                // Packet length
-                buf.putShort((short) 20);
-                return 2;
-              } else if (buf.limit() == 3) {
-                // Search within packet - return sequence start code
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x01);
-                return 3;
-              } else if (buf.limit() == 1) {
-                // Stream ID - return sequence header ID
-                buf.put((byte) 0xB3); // SEQUENCE_HEADER_STREAM_ID
-                return 1;
-              } else if (buf.limit() == 7) {
-                // Sequence data
-                buf.put((byte) 0x20); // 512 width
-                buf.put((byte) 0x01);
-                buf.put((byte) 0xE0); // 480 height
-                buf.put((byte) 0x24); // aspect 2, frame rate 4
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                return 7;
-              } else if (buf.limit() == 8162) {
-                // GOP search - put GOP header at position 100
-                buf.position(100);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x01);
-                buf.put((byte) 0xB8); // GOP_HEADER_STREAM_ID
-                buf.put((byte) 0x7C); // 1 hour duration
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.limit(108);
-                buf.position(108);
-                return 8;
-              }
-              return 0;
-            });
+          if (buf.limit() == 4) {
+            // First read: return video stream (triggers findSequenceHeader)
+            buf.putInt(0x000001E0);
+            return 4;
+          } else if (buf.limit() == 2) {
+            // Packet length
+            buf.putShort((short) 20);
+            return 2;
+          } else if (buf.limit() == 3) {
+            // Search within packet - return sequence start code
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x01);
+            return 3;
+          } else if (buf.limit() == 1) {
+            // Stream ID - return sequence header ID
+            buf.put((byte) 0xB3); // SEQUENCE_HEADER_STREAM_ID
+            return 1;
+          } else if (buf.limit() == 7) {
+            // Sequence data
+            buf.put((byte) 0x20); // 512 width
+            buf.put((byte) 0x01);
+            buf.put((byte) 0xE0); // 480 height
+            buf.put((byte) 0x24); // aspect 2, frame rate 4
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            return 7;
+          } else if (buf.limit() == 8162) {
+            // GOP search - put GOP header at position 100
+            buf.position(100);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x01);
+            buf.put((byte) 0xB8); // GOP_HEADER_STREAM_ID
+            buf.put((byte) 0x7C); // 1 hour duration
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.limit(108);
+            buf.position(108);
+            return 8;
+          }
+          return 0;
+        });
 
     lenient().when(mockChannel.position()).thenReturn(0L);
     lenient().when(mockChannel.position(anyLong())).thenReturn(mockChannel);
@@ -320,59 +317,57 @@ class MPEG2ParserTest {
     lenient().when(mockChannel.position(anyLong())).thenReturn(mockChannel);
     lenient().when(mockChannel.size()).thenReturn(8162L);
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            invocation -> {
-              ByteBuffer buf = invocation.getArgument(0);
-              if (buf.limit() == 4) {
-                // Return sequence header start code
-                buf.putInt(0x000001B3);
-                return 4;
-              } else if (buf.limit() == 7) {
-                // Return sequence data: width, height, aspect ratio, frame rate
-                buf.put((byte) ((width >> 4) & 0xFF));
-                buf.put((byte) (((width & 0x0F) << 4) | ((height >> 8) & 0x0F)));
-                buf.put((byte) (height & 0xFF));
-                buf.put((byte) ((aspectRatio << 4) | (frameRate & 0x0F)));
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                return 7;
-              } else if (buf.limit() == 8162) {
-                // For GOP search - return GOP header with 1 hour duration
-                int gopPos = 8150;
-                buf.position(gopPos);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x01);
-                buf.put((byte) 0xB8); // GOP header
-                buf.put((byte) 0x7C); // 1 hour (bits 7-2)
-                buf.put((byte) 0x00); // 0 minutes, 0 seconds
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.limit(gopPos + 8);
-                buf.position(gopPos + 8);
-                return 8;
-              }
-              return 0;
-            });
+        .thenAnswer(invocation -> {
+          ByteBuffer buf = invocation.getArgument(0);
+          if (buf.limit() == 4) {
+            // Return sequence header start code
+            buf.putInt(0x000001B3);
+            return 4;
+          } else if (buf.limit() == 7) {
+            // Return sequence data: width, height, aspect ratio, frame rate
+            buf.put((byte) ((width >> 4) & 0xFF));
+            buf.put((byte) (((width & 0x0F) << 4) | ((height >> 8) & 0x0F)));
+            buf.put((byte) (height & 0xFF));
+            buf.put((byte) ((aspectRatio << 4) | (frameRate & 0x0F)));
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            return 7;
+          } else if (buf.limit() == 8162) {
+            // For GOP search - return GOP header with 1 hour duration
+            int gopPos = 8150;
+            buf.position(gopPos);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x01);
+            buf.put((byte) 0xB8); // GOP header
+            buf.put((byte) 0x7C); // 1 hour (bits 7-2)
+            buf.put((byte) 0x00); // 0 minutes, 0 seconds
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.limit(gopPos + 8);
+            buf.position(gopPos + 8);
+            return 8;
+          }
+          return 0;
+        });
   }
 
   private void setupInvalidSequence() throws IOException {
     // Simple approach - just return invalid start code immediately
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            invocation -> {
-              ByteBuffer buf = invocation.getArgument(0);
-              if (buf.limit() == 4) {
-                buf.putInt(0xFFFFFFFF); // Invalid start code
-                return 4;
-              }
-              // Fill other buffers with zeros
-              while (buf.hasRemaining()) {
-                buf.put((byte) 0x00);
-              }
-              return buf.position();
-            });
+        .thenAnswer(invocation -> {
+          ByteBuffer buf = invocation.getArgument(0);
+          if (buf.limit() == 4) {
+            buf.putInt(0xFFFFFFFF); // Invalid start code
+            return 4;
+          }
+          // Fill other buffers with zeros
+          while (buf.hasRemaining()) {
+            buf.put((byte) 0x00);
+          }
+          return buf.position();
+        });
 
     lenient().when(mockChannel.position()).thenReturn(0L);
   }
@@ -383,27 +378,26 @@ class MPEG2ParserTest {
     lenient().when(mockChannel.size()).thenReturn(1000L);
 
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            invocation -> {
-              ByteBuffer buf = invocation.getArgument(0);
-              if (buf.limit() == 4) {
-                buf.putInt(0x000001B3); // Sequence header start code
-              } else if (buf.limit() == 7) {
-                // Valid sequence data: 512x480, aspect ratio 2, frame rate 4
-                buf.put((byte) 0x20);
-                buf.put((byte) 0x01);
-                buf.put((byte) 0xE0);
-                buf.put((byte) 0x24);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-                buf.put((byte) 0x00);
-              } else {
-                // Fill with zeros for GOP search (no GOP header)
-                while (buf.hasRemaining()) {
-                  buf.put((byte) 0x00);
-                }
-              }
-              return buf.position();
-            });
+        .thenAnswer(invocation -> {
+          ByteBuffer buf = invocation.getArgument(0);
+          if (buf.limit() == 4) {
+            buf.putInt(0x000001B3); // Sequence header start code
+          } else if (buf.limit() == 7) {
+            // Valid sequence data: 512x480, aspect ratio 2, frame rate 4
+            buf.put((byte) 0x20);
+            buf.put((byte) 0x01);
+            buf.put((byte) 0xE0);
+            buf.put((byte) 0x24);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+            buf.put((byte) 0x00);
+          } else {
+            // Fill with zeros for GOP search (no GOP header)
+            while (buf.hasRemaining()) {
+              buf.put((byte) 0x00);
+            }
+          }
+          return buf.position();
+        });
   }
 }

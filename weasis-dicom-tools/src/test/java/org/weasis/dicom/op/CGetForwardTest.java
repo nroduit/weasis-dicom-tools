@@ -126,34 +126,31 @@ class CGetForwardTest {
 
     @Test
     void creates_instance_with_basic_parameters() {
-      assertDoesNotThrow(
-          () -> {
-            try (var forward = new CGetForward(callingNode, destinationNode, progress)) {
-              assertNotNull(forward);
-              assertNotNull(forward.getDevice());
-              assertNotNull(forward.getApplicationEntity());
-              assertEquals("GETSCU", forward.getApplicationEntity().getAETitle());
-              assertNotNull(forward.getConnection());
-              assertNotNull(forward.getRemoteConnection());
-              assertNotNull(forward.getAAssociateRQ());
-              assertNotNull(forward.getKeys());
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, progress)) {
+          assertNotNull(forward);
+          assertNotNull(forward.getDevice());
+          assertNotNull(forward.getApplicationEntity());
+          assertEquals("GETSCU", forward.getApplicationEntity().getAETitle());
+          assertNotNull(forward.getConnection());
+          assertNotNull(forward.getRemoteConnection());
+          assertNotNull(forward.getAAssociateRQ());
+          assertNotNull(forward.getKeys());
+        }
+      });
     }
 
     @Test
     void creates_instance_with_cstore_params() {
       var cstoreParams = createBasicCstoreParams();
 
-      assertDoesNotThrow(
-          () -> {
-            try (var forward =
-                new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
-              assertNotNull(forward);
-              assertNotNull(forward.getStreamSCU());
-              assertNotNull(forward.getStreamSCUService());
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
+          assertNotNull(forward);
+          assertNotNull(forward.getStreamSCU());
+          assertNotNull(forward.getStreamSCUService());
+        }
+      });
     }
 
     @Test
@@ -161,17 +158,15 @@ class CGetForwardTest {
       var advancedParams = createAdvancedParams();
       var cstoreParams = createBasicCstoreParams();
 
-      assertDoesNotThrow(
-          () -> {
-            try (var forward =
-                new CGetForward(
-                    advancedParams, callingNode, destinationNode, progress, cstoreParams)) {
-              assertNotNull(forward);
-              assertNotNull(forward.getDevice());
-              assertNotNull(forward.getStreamSCU());
-              assertNotNull(forward.getStreamSCUService());
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward =
+            new CGetForward(advancedParams, callingNode, destinationNode, progress, cstoreParams)) {
+          assertNotNull(forward);
+          assertNotNull(forward.getDevice());
+          assertNotNull(forward.getStreamSCU());
+          assertNotNull(forward.getStreamSCUService());
+        }
+      });
     }
 
     @Test
@@ -186,12 +181,11 @@ class CGetForwardTest {
 
     @Test
     void accepts_null_progress() throws IOException {
-      assertDoesNotThrow(
-          () -> {
-            try (var forward = new CGetForward(callingNode, destinationNode, null)) {
-              assertNotNull(forward);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, null)) {
+          assertNotNull(forward);
+        }
+      });
     }
   }
 
@@ -297,11 +291,10 @@ class CGetForwardTest {
         var mrImageCuid = "1.2.840.10008.5.1.4.1.1.4";
         var tsuids = new String[] {"1.2.840.10008.1.2"};
 
-        assertDoesNotThrow(
-            () -> {
-              forward.addOfferedStorageSOPClass(ctImageCuid, tsuids);
-              forward.addOfferedStorageSOPClass(mrImageCuid, tsuids);
-            });
+        assertDoesNotThrow(() -> {
+          forward.addOfferedStorageSOPClass(ctImageCuid, tsuids);
+          forward.addOfferedStorageSOPClass(mrImageCuid, tsuids);
+        });
       }
     }
   }
@@ -513,38 +506,33 @@ class CGetForwardTest {
 
     @Test
     void accepts_null_cstore_params() throws IOException {
-      assertDoesNotThrow(
-          () -> {
-            try (var forward = new CGetForward(callingNode, destinationNode, progress, null)) {
-              assertNotNull(forward);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, progress, null)) {
+          assertNotNull(forward);
+        }
+      });
     }
 
     @Test
     void uses_cstore_params_with_editors() throws IOException {
       var cstoreParams = createCstoreParamsWithEditors();
 
-      assertDoesNotThrow(
-          () -> {
-            try (var forward =
-                new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
-              assertNotNull(forward);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
+          assertNotNull(forward);
+        }
+      });
     }
 
     @Test
     void uses_cstore_params_without_editors() throws IOException {
       var cstoreParams = new CstoreParams(List.of(), false, null);
 
-      assertDoesNotThrow(
-          () -> {
-            try (var forward =
-                new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
-              assertNotNull(forward);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try (var forward = new CGetForward(callingNode, destinationNode, progress, cstoreParams)) {
+          assertNotNull(forward);
+        }
+      });
     }
   }
 

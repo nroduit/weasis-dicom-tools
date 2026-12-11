@@ -25,21 +25,20 @@ class CGetForwardIT {
   // @Test
   void testProcess() {
     DicomProgress progress = new DicomProgress();
-    progress.addProgressListener(
-        progress1 -> {
-          System.out.println("DICOM Status:" + progress1.getStatus());
-          System.out.println(
-              "NumberOfRemainingSuboperations:" + progress1.getNumberOfRemainingSuboperations());
-          System.out.println(
-              "NumberOfCompletedSuboperations:" + progress1.getNumberOfCompletedSuboperations());
-          System.out.println(
-              "NumberOfFailedSuboperations:" + progress1.getNumberOfFailedSuboperations());
-          System.out.println(
-              "NumberOfWarningSuboperations:" + progress1.getNumberOfWarningSuboperations());
-          if (progress1.isLastFailed()) {
-            System.out.println("Last file has failed:" + progress1.getProcessedFile());
-          }
-        });
+    progress.addProgressListener(progress1 -> {
+      System.out.println("DICOM Status:" + progress1.getStatus());
+      System.out.println(
+          "NumberOfRemainingSuboperations:" + progress1.getNumberOfRemainingSuboperations());
+      System.out.println(
+          "NumberOfCompletedSuboperations:" + progress1.getNumberOfCompletedSuboperations());
+      System.out.println(
+          "NumberOfFailedSuboperations:" + progress1.getNumberOfFailedSuboperations());
+      System.out.println(
+          "NumberOfWarningSuboperations:" + progress1.getNumberOfWarningSuboperations());
+      if (progress1.isLastFailed()) {
+        System.out.println("Last file has failed:" + progress1.getProcessedFile());
+      }
+    });
     AdvancedParams params = new AdvancedParams();
     ConnectOptions connectOptions = new ConnectOptions();
     connectOptions.setConnectTimeout(3000);

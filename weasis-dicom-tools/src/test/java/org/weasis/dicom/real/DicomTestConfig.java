@@ -308,10 +308,9 @@ public final class DicomTestConfig {
     // Additional properties
     Map<String, String> additionalProperties = new HashMap<>();
     properties.stringPropertyNames().stream()
-        .filter(
-            key ->
-                key.startsWith("server.")
-                    && !Set.of("server.aet", "server.hostname", "server.port").contains(key))
+        .filter(key ->
+            key.startsWith("server.")
+                && !Set.of("server.aet", "server.hostname", "server.port").contains(key))
         .forEach(key -> additionalProperties.put(key, properties.getProperty(key)));
 
     return new ServerConfig(

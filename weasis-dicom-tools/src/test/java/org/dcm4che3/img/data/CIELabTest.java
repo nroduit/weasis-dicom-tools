@@ -117,13 +117,12 @@ final class CIELabTest {
       assertAll(
           "All RGB components should be in valid range",
           IntStream.range(0, 3)
-              .mapToObj(
-                  i ->
-                      (Executable)
-                          () ->
-                              assertTrue(
-                                  result[i] >= 0 && result[i] <= 255,
-                                  "RGB component %d out of range: %d".formatted(i, result[i])))
+              .mapToObj(i ->
+                  (Executable)
+                      () ->
+                          assertTrue(
+                              result[i] >= 0 && result[i] <= 255,
+                              "RGB component %d out of range: %d".formatted(i, result[i])))
               .toArray(Executable[]::new));
     }
 
@@ -136,25 +135,23 @@ final class CIELabTest {
       assertAll(
           "RGB components should be in valid range [0, 255]",
           IntStream.range(0, 3)
-              .mapToObj(
-                  i ->
-                      (Executable)
-                          () ->
-                              assertTrue(
-                                  result[i] >= 0 && result[i] <= 255,
-                                  "RGB component %d out of range: %d".formatted(i, result[i])))
+              .mapToObj(i ->
+                  (Executable)
+                      () ->
+                          assertTrue(
+                              result[i] >= 0 && result[i] <= 255,
+                              "RGB component %d out of range: %d".formatted(i, result[i])))
               .toArray(Executable[]::new));
     }
 
     static Stream<Arguments> provideRandomDicomLabValues() {
       return IntStream.range(0, 20)
-          .mapToObj(
-              i ->
-                  new int[] {
-                    (int) (Math.random() * 65536),
-                    (int) (Math.random() * 65536),
-                    (int) (Math.random() * 65536)
-                  })
+          .mapToObj(i ->
+              new int[] {
+                (int) (Math.random() * 65536),
+                (int) (Math.random() * 65536),
+                (int) (Math.random() * 65536)
+              })
           .map(Arguments::of);
     }
   }
@@ -209,11 +206,10 @@ final class CIELabTest {
     @ParameterizedTest
     @ValueSource(ints = {-1, -50, 256, 300, 1000})
     void should_handle_out_of_range_rgb_values_gracefully(int invalidValue) {
-      assertDoesNotThrow(
-          () -> {
-            var result = CIELab.rgbToDicomLab(invalidValue, 128, 128);
-            assertEquals(3, result.length);
-          });
+      assertDoesNotThrow(() -> {
+        var result = CIELab.rgbToDicomLab(invalidValue, 128, 128);
+        assertEquals(3, result.length);
+      });
     }
 
     @ParameterizedTest
@@ -225,25 +221,23 @@ final class CIELabTest {
       assertAll(
           "DICOM Lab components should be in valid range [0, 65535]",
           IntStream.range(0, 3)
-              .mapToObj(
-                  i ->
-                      (Executable)
-                          () ->
-                              assertTrue(
-                                  result[i] >= 0 && result[i] <= 65535,
-                                  "Lab component %d out of range: %d".formatted(i, result[i])))
+              .mapToObj(i ->
+                  (Executable)
+                      () ->
+                          assertTrue(
+                              result[i] >= 0 && result[i] <= 65535,
+                              "Lab component %d out of range: %d".formatted(i, result[i])))
               .toArray(Executable[]::new));
     }
 
     static Stream<Arguments> provideRandomRgbValues() {
       return IntStream.range(0, 20)
-          .mapToObj(
-              i ->
-                  new int[] {
-                    (int) (Math.random() * 256),
-                    (int) (Math.random() * 256),
-                    (int) (Math.random() * 256)
-                  })
+          .mapToObj(i ->
+              new int[] {
+                (int) (Math.random() * 256),
+                (int) (Math.random() * 256),
+                (int) (Math.random() * 256)
+              })
           .map(Arguments::of);
     }
   }

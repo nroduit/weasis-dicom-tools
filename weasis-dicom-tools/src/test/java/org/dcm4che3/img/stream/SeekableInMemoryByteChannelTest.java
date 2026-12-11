@@ -389,12 +389,11 @@ class SeekableInMemoryByteChannelTest {
     void multiple_closes_are_safe() {
       try (var channel = new SeekableInMemoryByteChannel()) {
 
-        assertDoesNotThrow(
-            () -> {
-              channel.close();
-              channel.close();
-              channel.close();
-            });
+        assertDoesNotThrow(() -> {
+          channel.close();
+          channel.close();
+          channel.close();
+        });
 
         assertFalse(channel.isOpen());
       }

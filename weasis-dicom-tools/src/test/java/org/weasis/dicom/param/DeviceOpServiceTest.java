@@ -178,11 +178,10 @@ class DeviceOpServiceTest {
 
       for (int i = 0; i < startCount; i++) {
         threads[i] =
-            new Thread(
-                () -> {
-                  deviceOpService.start();
-                  latch.countDown();
-                });
+            new Thread(() -> {
+              deviceOpService.start();
+              latch.countDown();
+            });
       }
 
       for (var thread : threads) {
@@ -243,11 +242,10 @@ class DeviceOpServiceTest {
 
       for (int i = 0; i < stopCount; i++) {
         threads[i] =
-            new Thread(
-                () -> {
-                  deviceOpService.stop();
-                  latch.countDown();
-                });
+            new Thread(() -> {
+              deviceOpService.stop();
+              latch.countDown();
+            });
       }
 
       for (var thread : threads) {
@@ -316,15 +314,14 @@ class DeviceOpServiceTest {
       for (int i = 0; i < operationCount; i++) {
         final boolean shouldStart = i % 2 == 0;
         threads[i] =
-            new Thread(
-                () -> {
-                  if (shouldStart) {
-                    deviceOpService.start();
-                  } else {
-                    deviceOpService.stop();
-                  }
-                  latch.countDown();
-                });
+            new Thread(() -> {
+              if (shouldStart) {
+                deviceOpService.start();
+              } else {
+                deviceOpService.stop();
+              }
+              latch.countDown();
+            });
       }
 
       for (var thread : threads) {

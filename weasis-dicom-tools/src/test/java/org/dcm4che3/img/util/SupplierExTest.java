@@ -97,17 +97,16 @@ class SupplierExTest {
       ExecutorService executor = Executors.newFixedThreadPool(10);
       var futures =
           IntStream.range(0, 100)
-              .mapToObj(
-                  i ->
-                      CompletableFuture.supplyAsync(
-                          () -> {
-                            try {
-                              return memoized.get();
-                            } catch (Exception e) {
-                              throw new RuntimeException(e);
-                            }
-                          },
-                          executor))
+              .mapToObj(i ->
+                  CompletableFuture.supplyAsync(
+                      () -> {
+                        try {
+                          return memoized.get();
+                        } catch (Exception e) {
+                          throw new RuntimeException(e);
+                        }
+                      },
+                      executor))
               .toList();
 
       // All futures should complete with the same value

@@ -217,10 +217,9 @@ public class AnatomicRegion {
     }
 
     return AnatomicBuilder.getCategoryFromContextUID(contextUID)
-        .orElseGet(
-            () ->
-                new OtherCategory(
-                    contextUID, code.getContextIdentifier(), code.getContextIdentifier()));
+        .orElseGet(() ->
+            new OtherCategory(
+                contextUID, code.getContextIdentifier(), code.getContextIdentifier()));
   }
 
   // Write legacy body part examined tag if available

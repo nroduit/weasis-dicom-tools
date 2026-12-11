@@ -254,11 +254,10 @@ class ContentTypeTest {
 
       if (Files.exists(dicomResourcePath)) {
         // Only run this test if the file exists
-        assertDoesNotThrow(
-            () -> {
-              ContentType result = ContentType.probe(dicomResourcePath);
-              assertEquals(ContentType.APPLICATION_DICOM, result);
-            });
+        assertDoesNotThrow(() -> {
+          ContentType result = ContentType.probe(dicomResourcePath);
+          assertEquals(ContentType.APPLICATION_DICOM, result);
+        });
       }
     }
 
@@ -277,11 +276,10 @@ class ContentTypeTest {
 
       // Only test if file exists
       if (Files.exists(path)) {
-        assertDoesNotThrow(
-            () -> {
-              ContentType result = ContentType.probe(path);
-              assertEquals(ContentType.APPLICATION_DICOM, result);
-            });
+        assertDoesNotThrow(() -> {
+          ContentType result = ContentType.probe(path);
+          assertEquals(ContentType.APPLICATION_DICOM, result);
+        });
       }
     }
 
@@ -298,16 +296,15 @@ class ContentTypeTest {
 
       // This may or may not be detected as DICOM depending on the system
       // We'll just verify the method doesn't crash
-      assertDoesNotThrow(
-          () -> {
-            try {
-              ContentType result = ContentType.probe(dicomFile);
-              assertEquals(ContentType.APPLICATION_DICOM, result);
-            } catch (UnsupportedOperationException | UncheckedIOException e) {
-              // Expected if the system doesn't recognize it as DICOM
-              assertTrue(true);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        try {
+          ContentType result = ContentType.probe(dicomFile);
+          assertEquals(ContentType.APPLICATION_DICOM, result);
+        } catch (UnsupportedOperationException | UncheckedIOException e) {
+          // Expected if the system doesn't recognize it as DICOM
+          assertTrue(true);
+        }
+      });
     }
   }
 

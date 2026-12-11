@@ -251,14 +251,13 @@ class DicomImageAdapterTest {
 
         var frameIndices = List.of(0, 1, 5, 10);
 
-        frameIndices.forEach(
-            frameIndex -> {
-              var adapter = new DicomImageAdapter(image, desc, frameIndex);
-              assertEquals(
-                  frameIndex,
-                  adapter.getFrameIndex(),
-                  "Frame index should match for frame " + frameIndex);
-            });
+        frameIndices.forEach(frameIndex -> {
+          var adapter = new DicomImageAdapter(image, desc, frameIndex);
+          assertEquals(
+              frameIndex,
+              adapter.getFrameIndex(),
+              "Frame index should match for frame " + frameIndex);
+        });
       }
     }
   }
@@ -575,20 +574,17 @@ class DicomImageAdapterTest {
                   PrDicomObject.PresentationStateType.VARIABLE_MODALITY_LUT_SOFTCOPY,
                   PrDicomObject.PresentationGroup.ADVANCED_LUT));
 
-      stateTypes.forEach(
-          test -> {
-            var attributes = new Attributes();
-            attributes.setString(Tag.SOPClassUID, VR.UI, test.sopClassUID);
+      stateTypes.forEach(test -> {
+        var attributes = new Attributes();
+        attributes.setString(Tag.SOPClassUID, VR.UI, test.sopClassUID);
 
-            var prObject = new PrDicomObject(attributes);
+        var prObject = new PrDicomObject(attributes);
 
-            assertAll(
-                "State type: " + test.expectedType,
-                () -> assertEquals(test.expectedType, prObject.getPresentationStateType()),
-                () ->
-                    assertEquals(
-                        test.expectedGroup, prObject.getPresentationStateType().getGroup()));
-          });
+        assertAll(
+            "State type: " + test.expectedType,
+            () -> assertEquals(test.expectedType, prObject.getPresentationStateType()),
+            () -> assertEquals(test.expectedGroup, prObject.getPresentationStateType().getGroup()));
+      });
     }
 
     private record StateTypeTest(
@@ -742,20 +738,19 @@ class DicomImageAdapterTest {
               new BitDepthTest(12, true, -2048, 2047),
               new BitDepthTest(16, true, -32768, 32767));
 
-      bitDepthTests.forEach(
-          test -> {
-            var image = createTestImage(8, 8, test.signed ? CvType.CV_16SC1 : CvType.CV_16UC1, 100);
-            var spec = DicomImageSpec.basic(test.bits, test.bits, test.signed);
-            var desc = createDescriptor(spec);
+      bitDepthTests.forEach(test -> {
+        var image = createTestImage(8, 8, test.signed ? CvType.CV_16SC1 : CvType.CV_16UC1, 100);
+        var spec = DicomImageSpec.basic(test.bits, test.bits, test.signed);
+        var desc = createDescriptor(spec);
 
-            var adapter = new DicomImageAdapter(image, desc, 0);
-            var wl = new WindLevelParameters(adapter);
+        var adapter = new DicomImageAdapter(image, desc, 0);
+        var wl = new WindLevelParameters(adapter);
 
-            assertAll(
-                "Bit depth " + test.bits + (test.signed ? " signed" : " unsigned"),
-                () -> assertEquals(test.expectedMin, adapter.getMinAllocatedValue(wl)),
-                () -> assertEquals(test.expectedMax, adapter.getMaxAllocatedValue(wl)));
-          });
+        assertAll(
+            "Bit depth " + test.bits + (test.signed ? " signed" : " unsigned"),
+            () -> assertEquals(test.expectedMin, adapter.getMinAllocatedValue(wl)),
+            () -> assertEquals(test.expectedMax, adapter.getMaxAllocatedValue(wl)));
+      });
     }
 
     private record BitDepthTest(int bits, boolean signed, int expectedMin, int expectedMax) {}
@@ -794,18 +789,17 @@ class DicomImageAdapterTest {
               PhotometricInterpretation.YBR_FULL,
               PhotometricInterpretation.YBR_PARTIAL_420);
 
-      colorTypes.forEach(
-          photometric -> {
-            var image = createTestImage(16, 16, CvType.CV_8UC3, 100);
-            var spec = DicomImageSpec.withPhotometric(8, 8, false, photometric);
-            var desc = createDescriptor(spec);
+      colorTypes.forEach(photometric -> {
+        var image = createTestImage(16, 16, CvType.CV_8UC3, 100);
+        var spec = DicomImageSpec.withPhotometric(8, 8, false, photometric);
+        var desc = createDescriptor(spec);
 
-            var adapter = new DicomImageAdapter(image, desc, 0);
+        var adapter = new DicomImageAdapter(image, desc, 0);
 
-            assertFalse(
-                adapter.isPhotometricInterpretationInverse(null),
-                photometric + " should not be inverse");
-          });
+        assertFalse(
+            adapter.isPhotometricInterpretationInverse(null),
+            photometric + " should not be inverse");
+      });
     }
   }
 
@@ -901,16 +895,15 @@ class DicomImageAdapterTest {
     void should_handle_extreme_values() {
       var extremeValues = List.of(0.0, 1.0, 255.0, 65535.0, -32768.0, 32767.0);
 
-      extremeValues.forEach(
-          value -> {
-            var image = createTestImage(8, 8, CvType.CV_16SC1, value);
-            var spec = DicomImageSpec.basic(16, 12, true);
-            var desc = createDescriptor(spec);
+      extremeValues.forEach(value -> {
+        var image = createTestImage(8, 8, CvType.CV_16SC1, value);
+        var spec = DicomImageSpec.basic(16, 12, true);
+        var desc = createDescriptor(spec);
 
-            var adapter = new DicomImageAdapter(image, desc, 0);
+        var adapter = new DicomImageAdapter(image, desc, 0);
 
-            assertNotNull(adapter.getMinMax(), "Should handle extreme value: " + value);
-          });
+        assertNotNull(adapter.getMinMax(), "Should handle extreme value: " + value);
+      });
     }
 
     @Test

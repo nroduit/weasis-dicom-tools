@@ -456,15 +456,14 @@ public class DicomImageAdapter {
   /** Computes min/max with padding value exclusion */
   private static MinMaxLocResult computeMinMaxWithPadding(PlanarImage image, ImageDescriptor desc) {
     return desc.getPixelPaddingValue()
-        .map(
-            paddingValue -> {
-              Integer paddingLimit = desc.getPixelPaddingRangeLimit().orElse(null);
-              int paddingMin =
-                  (paddingLimit == null) ? paddingValue : Math.min(paddingValue, paddingLimit);
-              int paddingMax =
-                  (paddingLimit == null) ? paddingValue : Math.max(paddingValue, paddingLimit);
-              return findMinMaxValues(image, paddingMin, paddingMax);
-            })
+        .map(paddingValue -> {
+          Integer paddingLimit = desc.getPixelPaddingRangeLimit().orElse(null);
+          int paddingMin =
+              (paddingLimit == null) ? paddingValue : Math.min(paddingValue, paddingLimit);
+          int paddingMax =
+              (paddingLimit == null) ? paddingValue : Math.max(paddingValue, paddingLimit);
+          return findMinMaxValues(image, paddingMin, paddingMax);
+        })
         .orElse(null);
   }
 

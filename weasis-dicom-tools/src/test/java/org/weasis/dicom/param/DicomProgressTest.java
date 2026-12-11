@@ -409,16 +409,15 @@ class DicomProgressTest {
       var cancelThread = new Thread(progress::cancel);
       var statusCheckResults = new AtomicReference<Boolean>();
       var statusThread =
-          new Thread(
-              () -> {
-                // Give cancel thread a chance to run
-                try {
-                  Thread.sleep(50);
-                } catch (InterruptedException e) {
-                  Thread.currentThread().interrupt();
-                }
-                statusCheckResults.set(progress.isCancelled());
-              });
+          new Thread(() -> {
+            // Give cancel thread a chance to run
+            try {
+              Thread.sleep(50);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+            statusCheckResults.set(progress.isCancelled());
+          });
 
       cancelThread.start();
       statusThread.start();
@@ -466,13 +465,12 @@ class DicomProgressTest {
       var progressEvents = new AtomicInteger(0);
       var lastFailedDetected = new AtomicBoolean(false);
 
-      progress.addProgressListener(
-          p -> {
-            progressEvents.incrementAndGet();
-            if (p.isLastFailed()) {
-              lastFailedDetected.set(true);
-            }
-          });
+      progress.addProgressListener(p -> {
+        progressEvents.incrementAndGet();
+        if (p.isLastFailed()) {
+          lastFailedDetected.set(true);
+        }
+      });
 
       // Initial state
       var initialAttributes = createAttributes(Status.Pending, 10, 0, 0, 0, null);

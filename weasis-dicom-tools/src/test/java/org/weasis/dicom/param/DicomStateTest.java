@@ -145,11 +145,10 @@ class DicomStateTest {
 
       for (int i = 0; i < threadCount; i++) {
         final var messageIndex = i;
-        executorService.submit(
-            () -> {
-              state.setMessage("Message " + messageIndex);
-              assertNotNull(state.getMessage());
-            });
+        executorService.submit(() -> {
+          state.setMessage("Message " + messageIndex);
+          assertNotNull(state.getMessage());
+        });
       }
 
       executorService.shutdown();

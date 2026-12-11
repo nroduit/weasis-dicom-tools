@@ -48,9 +48,9 @@ import org.weasis.opencv.waveform.WaveformReader;
 public final class EncodedWaveform implements AutoCloseable {
 
   /**
-   * Restricts the spool file to its owner: it is created in the shared system temp directory,
-   * which is world-writable on POSIX systems. Empty where POSIX permissions are not supported
-   * (Windows), whose per-user temp directory is already private.
+   * Restricts the spool file to its owner: it is created in the shared system temp directory, which
+   * is world-writable on POSIX systems. Empty where POSIX permissions are not supported (Windows),
+   * whose per-user temp directory is already private.
    */
   private static final FileAttribute<?>[] OWNER_ONLY =
       FileSystems.getDefault().supportedFileAttributeViews().contains("posix")

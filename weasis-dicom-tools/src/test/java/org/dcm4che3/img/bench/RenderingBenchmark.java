@@ -129,11 +129,10 @@ class RenderingBenchmark {
       add(
           label,
           "getDefaultRenderedImage (overlay strip + W/L + overlay)",
-          measure(
-              i ->
-                  fresh(
-                      ImageRendering.getDefaultRenderedImage(source, desc, window(adapter, i), 0),
-                      source)),
+          measure(i ->
+              fresh(
+                  ImageRendering.getDefaultRenderedImage(source, desc, window(adapter, i), 0),
+                  source)),
           "");
       PlanarImage rendered = ImageRendering.getDefaultRenderedImage(source, desc, params, 0);
       add(

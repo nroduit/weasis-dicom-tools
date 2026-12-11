@@ -94,18 +94,16 @@ class EmbeddedOverlayTest {
               new OverlayTestData(1, 16, 14),
               new OverlayTestData(3, 16, 13));
 
-      expectedOverlays.forEach(
-          overlay ->
-              addEmbeddedOverlay(
-                  dcm, overlay.groupIndex(), overlay.bitsAllocated(), overlay.bitPosition()));
+      expectedOverlays.forEach(overlay ->
+          addEmbeddedOverlay(
+              dcm, overlay.groupIndex(), overlay.bitsAllocated(), overlay.bitPosition()));
 
       var result = EmbeddedOverlay.getEmbeddedOverlay(dcm);
 
       assertEquals(3, result.size());
-      expectedOverlays.forEach(
-          expected ->
-              assertOverlayExists(
-                  result, expected.groupIndex() << GROUP_SHIFT, expected.bitPosition()));
+      expectedOverlays.forEach(expected ->
+          assertOverlayExists(
+              result, expected.groupIndex() << GROUP_SHIFT, expected.bitPosition()));
     }
 
     @Test
@@ -331,10 +329,9 @@ class EmbeddedOverlayTest {
       List<EmbeddedOverlay> overlays, int expectedGroupOffset, int expectedBitPosition) {
     assertTrue(
         overlays.stream()
-            .anyMatch(
-                overlay ->
-                    overlay.groupOffset() == expectedGroupOffset
-                        && overlay.bitPosition() == expectedBitPosition),
+            .anyMatch(overlay ->
+                overlay.groupOffset() == expectedGroupOffset
+                    && overlay.bitPosition() == expectedBitPosition),
         () ->
             "Expected overlay with groupOffset=%d and bitPosition=%d not found"
                 .formatted(expectedGroupOffset, expectedBitPosition));

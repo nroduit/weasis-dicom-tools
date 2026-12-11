@@ -71,12 +71,10 @@ public abstract class AbstractQueryResult implements QueryResult {
     Set<String> accessionSet = Set.copyOf(accessionNumberList);
     patientMap
         .values()
-        .forEach(
-            patient ->
-                patient
-                    .getEntrySet()
-                    .removeIf(
-                        entry -> !accessionSet.contains(entry.getValue().getAccessionNumber())));
+        .forEach(patient ->
+            patient
+                .getEntrySet()
+                .removeIf(entry -> !accessionSet.contains(entry.getValue().getAccessionNumber())));
     removeItemsWithoutElements();
   }
 
@@ -87,9 +85,8 @@ public abstract class AbstractQueryResult implements QueryResult {
     }
     patientMap
         .values()
-        .forEach(
-            patient ->
-                patient.getStudies().forEach(study -> seriesUidList.forEach(study::removeSeries)));
+        .forEach(patient ->
+            patient.getStudies().forEach(study -> seriesUidList.forEach(study::removeSeries)));
     removeItemsWithoutElements();
   }
 
@@ -187,12 +184,11 @@ public abstract class AbstractQueryResult implements QueryResult {
   private void removeEmptyStudiesAndSeries(Patient patient) {
     patient
         .getEntrySet()
-        .removeIf(
-            studyEntry -> {
-              Study study = studyEntry.getValue();
-              study.getEntrySet().removeIf(seriesEntry -> seriesEntry.getValue().isEmpty());
-              return study.isEmpty();
-            });
+        .removeIf(studyEntry -> {
+          Study study = studyEntry.getValue();
+          study.getEntrySet().removeIf(seriesEntry -> seriesEntry.getValue().isEmpty());
+          return study.isEmpty();
+        });
   }
 
   // Builds a patient key from ID and optional issuer

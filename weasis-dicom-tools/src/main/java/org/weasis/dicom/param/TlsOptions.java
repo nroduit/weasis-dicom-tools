@@ -170,15 +170,16 @@ public record TlsOptions(
   @Override
   public String toString() {
     return """
-           TlsOptions{
-             cipherSuites=%s,
-             tlsProtocols=%s,
-             tlsNeedClientAuth=%s,
-             keystoreURL='%s',
-             keystoreType='%s',
-             truststoreURL='%s',
-             truststoreType='%s'
-           }"""
+    TlsOptions{
+      cipherSuites=%s,
+      tlsProtocols=%s,
+      tlsNeedClientAuth=%s,
+      keystoreURL='%s',
+      keystoreType='%s',
+      truststoreURL='%s',
+      truststoreType='%s'
+    }\
+    """
         .formatted(
             cipherSuites,
             tlsProtocols,

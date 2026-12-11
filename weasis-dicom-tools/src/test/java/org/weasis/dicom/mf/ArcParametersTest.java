@@ -251,11 +251,10 @@ class ArcParametersTest {
     void toString_handles_null_values() {
       var params = new ArcParameters(ARCHIVE_ID, BASE_URL, null, null, null);
 
-      assertDoesNotThrow(
-          () -> {
-            String string = params.toString();
-            assertNotNull(string);
-          });
+      assertDoesNotThrow(() -> {
+        String string = params.toString();
+        assertNotNull(string);
+      });
     }
   }
 }

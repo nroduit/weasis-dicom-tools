@@ -29,14 +29,12 @@ class CGetIT {
   // @Test
   void testProcess() {
     DicomProgress progress = new DicomProgress();
-    progress.addProgressListener(
-        progress1 -> {
-          System.out.println(
-              "Remaining operations:" + progress1.getNumberOfRemainingSuboperations());
-          // if (progress.getNumberOfRemainingSuboperations() == 100) {
-          // progress.cancel();
-          // }
-        });
+    progress.addProgressListener(progress1 -> {
+      System.out.println("Remaining operations:" + progress1.getNumberOfRemainingSuboperations());
+      // if (progress.getNumberOfRemainingSuboperations() == 100) {
+      // progress.cancel();
+      // }
+    });
     // The following parameters must be changed to get a successful test.
     DicomParam[] params = {
       new DicomParam(

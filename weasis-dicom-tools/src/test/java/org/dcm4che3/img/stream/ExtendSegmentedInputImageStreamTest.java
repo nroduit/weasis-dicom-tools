@@ -65,12 +65,12 @@ class ExtendSegmentedInputImageStreamTest {
     @CsvSource(
         textBlock =
             """
-                    # field,                errorMessage
-                    path,                   'Path cannot be null'
-                    segmentPositions,       'Segment positions cannot be null'
-                    segmentLengths,         'Segment lengths cannot be null'
-                    imageDescriptor,        'Image descriptor cannot be null'
-                    """)
+            # field,                errorMessage
+            path,                   'Path cannot be null'
+            segmentPositions,       'Segment positions cannot be null'
+            segmentLengths,         'Segment lengths cannot be null'
+            imageDescriptor,        'Image descriptor cannot be null'
+            """)
     void should_throw_exception_for_null_parameters(String field, String errorMessage) {
       var path = Path.of("test.dcm");
       var positions = new long[] {0L};
@@ -380,11 +380,10 @@ class ExtendSegmentedInputImageStreamTest {
       var lengths = new int[segmentCount];
 
       IntStream.range(0, segmentCount)
-          .forEach(
-              i -> {
-                positions[i] = i * 1024L;
-                lengths[i] = 1024;
-              });
+          .forEach(i -> {
+            positions[i] = i * 1024L;
+            lengths[i] = 1024;
+          });
 
       var descriptor = createBasicImageDescriptor();
       var stream = new ExtendSegmentedInputImageStream(path, positions, lengths, descriptor);

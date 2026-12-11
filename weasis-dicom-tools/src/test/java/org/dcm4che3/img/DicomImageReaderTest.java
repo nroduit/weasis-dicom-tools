@@ -86,11 +86,10 @@ class DicomImageReaderTest {
     assertNull(reader.getImageMetadata(0));
     assertTrue(reader.canReadRaster());
 
-    images.forEach(
-        image -> {
-          assertEquals(256, image.width());
-          assertEquals(256, image.height());
-        });
+    images.forEach(image -> {
+      assertEquals(256, image.width());
+      assertEquals(256, image.height());
+    });
   }
 
   @Test
@@ -338,12 +337,11 @@ class DicomImageReaderTest {
       // Create gradient pattern with some noise
       IntStream.range(0, pixelDataSize)
           .parallel()
-          .forEach(
-              i -> {
-                int baseValue = (i * 255) / pixelDataSize;
-                int noise = random.nextInt(-10, 11);
-                pixelData[i] = (byte) Math.max(0, Math.min(255, baseValue + noise));
-              });
+          .forEach(i -> {
+            int baseValue = (i * 255) / pixelDataSize;
+            int noise = random.nextInt(-10, 11);
+            pixelData[i] = (byte) Math.max(0, Math.min(255, baseValue + noise));
+          });
 
       return ByteBuffer.wrap(pixelData);
     }

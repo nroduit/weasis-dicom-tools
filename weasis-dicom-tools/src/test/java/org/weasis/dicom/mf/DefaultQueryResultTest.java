@@ -581,12 +581,11 @@ class DefaultQueryResultTest {
       var result = new DefaultQueryResult(createTestWadoParameters());
 
       // This tests the underlying ConcurrentHashMap usage
-      assertDoesNotThrow(
-          () -> {
-            for (int i = 0; i < 100; i++) {
-              result.addPatient(createTestPatient("PAT" + i, null));
-            }
-          });
+      assertDoesNotThrow(() -> {
+        for (int i = 0; i < 100; i++) {
+          result.addPatient(createTestPatient("PAT" + i, null));
+        }
+      });
 
       assertEquals(100, result.getPatientCount());
     }

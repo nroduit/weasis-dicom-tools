@@ -221,24 +221,22 @@ class DeviceListenerServiceTest {
     @Test
     void handles_concurrent_start_calls() throws Exception {
       var thread1 =
-          new Thread(
-              () -> {
-                try {
-                  service.start();
-                } catch (Exception e) {
-                  // Expected for one of the threads
-                }
-              });
+          new Thread(() -> {
+            try {
+              service.start();
+            } catch (Exception e) {
+              // Expected for one of the threads
+            }
+          });
 
       var thread2 =
-          new Thread(
-              () -> {
-                try {
-                  service.start();
-                } catch (Exception e) {
-                  // Expected for one of the threads
-                }
-              });
+          new Thread(() -> {
+            try {
+              service.start();
+            } catch (Exception e) {
+              // Expected for one of the threads
+            }
+          });
 
       thread1.start();
       thread2.start();
@@ -259,14 +257,13 @@ class DeviceListenerServiceTest {
 
       var stopThread = new Thread(() -> service.stop());
       var startThread =
-          new Thread(
-              () -> {
-                try {
-                  service.start();
-                } catch (Exception e) {
-                  // May fail if stop is called first
-                }
-              });
+          new Thread(() -> {
+            try {
+              service.start();
+            } catch (Exception e) {
+              // May fail if stop is called first
+            }
+          });
 
       stopThread.start();
       startThread.start();
@@ -314,11 +311,10 @@ class DeviceListenerServiceTest {
       var testService = new DeviceListenerService(testDevice);
 
       // Should handle device with connections
-      assertDoesNotThrow(
-          () -> {
-            testService.start();
-            testService.stop();
-          });
+      assertDoesNotThrow(() -> {
+        testService.start();
+        testService.stop();
+      });
     }
   }
 

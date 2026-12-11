@@ -147,10 +147,9 @@ public class StoreSCP {
     var sourceNode = DicomNode.buildRemoteDicomNode(as);
     boolean valid =
         authorizedCallingNodes.stream()
-            .anyMatch(
-                n ->
-                    n.getAet().equals(sourceNode.getAet())
-                        && (!n.isValidateHostname() || n.equalsHostname(sourceNode.getHostname())));
+            .anyMatch(n ->
+                n.getAet().equals(sourceNode.getAet())
+                    && (!n.isValidateHostname() || n.equalsHostname(sourceNode.getHostname())));
     if (!valid) {
       rsp.setInt(Tag.Status, VR.US, Status.NotAuthorized);
       LOGGER.error(

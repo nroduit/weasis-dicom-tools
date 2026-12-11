@@ -459,11 +459,10 @@ class ImageAdapterTest {
       var syntax = new AdaptTransferSyntax(UID.ExplicitVRLittleEndian, UID.ExplicitVRLittleEndian);
 
       // Should not throw exception even with large dimensions
-      assertDoesNotThrow(
-          () -> {
-            ImageAdapter.writeDicomFile(
-                attributes, syntax, null, null, tempDir.resolve("large_metadata.dcm"));
-          });
+      assertDoesNotThrow(() -> {
+        ImageAdapter.writeDicomFile(
+            attributes, syntax, null, null, tempDir.resolve("large_metadata.dcm"));
+      });
     }
 
     @Test
@@ -485,16 +484,14 @@ class ImageAdapterTest {
       var transferSyntaxes =
           List.of(UID.ImplicitVRLittleEndian, UID.ExplicitVRLittleEndian, UID.ExplicitVRBigEndian);
 
-      transferSyntaxes.forEach(
-          tsuid -> {
-            var attributes = createBasicAttributes();
-            var syntax = new AdaptTransferSyntax(tsuid, tsuid);
-            var outputFile = tempDir.resolve("test_" + tsuid.replace('.', '_') + ".dcm");
+      transferSyntaxes.forEach(tsuid -> {
+        var attributes = createBasicAttributes();
+        var syntax = new AdaptTransferSyntax(tsuid, tsuid);
+        var outputFile = tempDir.resolve("test_" + tsuid.replace('.', '_') + ".dcm");
 
-            boolean result =
-                ImageAdapter.writeDicomFile(attributes, syntax, null, null, outputFile);
-            assertTrue(result, "Should handle transfer syntax: " + tsuid);
-          });
+        boolean result = ImageAdapter.writeDicomFile(attributes, syntax, null, null, outputFile);
+        assertTrue(result, "Should handle transfer syntax: " + tsuid);
+      });
     }
   }
 
@@ -564,10 +561,9 @@ class ImageAdapterTest {
       assertTrue(context.hasPixelProcessing(), "Context should indicate pixel processing needed");
 
       // Even without pixel data, the context setup should work
-      assertDoesNotThrow(
-          () -> {
-            ImageAdapter.buildDataWriter(attributes, syntax, context.getEditable(), null);
-          });
+      assertDoesNotThrow(() -> {
+        ImageAdapter.buildDataWriter(attributes, syntax, context.getEditable(), null);
+      });
     }
   }
 
@@ -727,18 +723,17 @@ class ImageAdapterTest {
     void should_handle_different_vr_types() throws IOException {
       var vrTypes = List.of(VR.OB, VR.OW, VR.UN);
 
-      vrTypes.forEach(
-          vr -> {
-            var attributes = createBasicAttributes();
-            attributes.setValue(Tag.PixelData, vr, mockBulkData);
+      vrTypes.forEach(vr -> {
+        var attributes = createBasicAttributes();
+        attributes.setValue(Tag.PixelData, vr, mockBulkData);
 
-            var syntax = new AdaptTransferSyntax(UID.ExplicitVRLittleEndian, UID.JPEG2000);
-            var context = new AttributeEditorContext(UID.ExplicitVRLittleEndian, null, null);
+        var syntax = new AdaptTransferSyntax(UID.ExplicitVRLittleEndian, UID.JPEG2000);
+        var context = new AttributeEditorContext(UID.ExplicitVRLittleEndian, null, null);
 
-            var descriptor = ImageAdapter.imageTranscode(attributes, syntax, context);
-            assertNotNull(descriptor, "Should handle VR type: " + vr);
-            assertEquals(vr, descriptor.getPixelDataVR(), "VR should be preserved");
-          });
+        var descriptor = ImageAdapter.imageTranscode(attributes, syntax, context);
+        assertNotNull(descriptor, "Should handle VR type: " + vr);
+        assertEquals(vr, descriptor.getPixelDataVR(), "VR should be preserved");
+      });
     }
 
     @Test
@@ -937,10 +932,9 @@ class ImageAdapterTest {
       var syntax = new AdaptTransferSyntax(UID.ExplicitVRLittleEndian, UID.ExplicitVRLittleEndian);
 
       // Should not throw exception but may return false
-      assertDoesNotThrow(
-          () ->
-              ImageAdapter.writeDicomFile(
-                  attributes, syntax, null, null, tempDir.resolve("malformed.dcm")));
+      assertDoesNotThrow(() ->
+          ImageAdapter.writeDicomFile(
+              attributes, syntax, null, null, tempDir.resolve("malformed.dcm")));
     }
   }
 }

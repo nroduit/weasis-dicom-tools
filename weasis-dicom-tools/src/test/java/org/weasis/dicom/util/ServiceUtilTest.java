@@ -302,15 +302,14 @@ class ServiceUtilTest {
     void notifyProgression_handles_null_progress() {
       when(dicomState.getProgress()).thenReturn(null);
 
-      assertDoesNotThrow(
-          () ->
-              ServiceUtil.notifyProgression(
-                  dicomState,
-                  INSTANCE_UID,
-                  CLASS_UID,
-                  STATUS_SUCCESS,
-                  ProgressStatus.COMPLETED,
-                  SUB_OPERATIONS));
+      assertDoesNotThrow(() ->
+          ServiceUtil.notifyProgression(
+              dicomState,
+              INSTANCE_UID,
+              CLASS_UID,
+              STATUS_SUCCESS,
+              ProgressStatus.COMPLETED,
+              SUB_OPERATIONS));
 
       verify(dicomState).setStatus(STATUS_SUCCESS);
       verifyNoInteractions(dicomProgress);
@@ -322,10 +321,9 @@ class ServiceUtilTest {
       when(dicomState.getProgress()).thenReturn(dicomProgress);
       when(dicomProgress.getAttributes()).thenReturn(null);
 
-      assertDoesNotThrow(
-          () ->
-              ServiceUtil.notifyProgression(
-                  dicomState, INSTANCE_UID, CLASS_UID, STATUS_SUCCESS, status, SUB_OPERATIONS));
+      assertDoesNotThrow(() ->
+          ServiceUtil.notifyProgression(
+              dicomState, INSTANCE_UID, CLASS_UID, STATUS_SUCCESS, status, SUB_OPERATIONS));
     }
   }
 
@@ -336,17 +334,14 @@ class ServiceUtilTest {
 
     @Test
     void notifyProgression_handles_null_progress_or_attributes() {
-      assertDoesNotThrow(
-          () ->
-              ServiceUtil.notifyProgression(
-                  null, new Attributes(), ProgressStatus.COMPLETED, SUB_OPERATIONS));
-      assertDoesNotThrow(
-          () ->
-              ServiceUtil.notifyProgression(
-                  dicomProgress, null, ProgressStatus.COMPLETED, SUB_OPERATIONS));
-      assertDoesNotThrow(
-          () ->
-              ServiceUtil.notifyProgression(null, null, ProgressStatus.COMPLETED, SUB_OPERATIONS));
+      assertDoesNotThrow(() ->
+          ServiceUtil.notifyProgression(
+              null, new Attributes(), ProgressStatus.COMPLETED, SUB_OPERATIONS));
+      assertDoesNotThrow(() ->
+          ServiceUtil.notifyProgression(
+              dicomProgress, null, ProgressStatus.COMPLETED, SUB_OPERATIONS));
+      assertDoesNotThrow(() ->
+          ServiceUtil.notifyProgression(null, null, ProgressStatus.COMPLETED, SUB_OPERATIONS));
     }
 
     @Test
@@ -554,11 +549,10 @@ class ServiceUtilTest {
 
       // Simulate some work
       var future =
-          executor.submit(
-              () -> {
-                attributes.setString(Tag.StudyInstanceUID, VR.UI, "1.2.3.4.5");
-                return "completed";
-              });
+          executor.submit(() -> {
+            attributes.setString(Tag.StudyInstanceUID, VR.UI, "1.2.3.4.5");
+            return "completed";
+          });
 
       // Wait for completion
       var result = future.get();

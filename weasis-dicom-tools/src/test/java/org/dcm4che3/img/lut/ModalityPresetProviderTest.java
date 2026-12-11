@@ -73,10 +73,9 @@ class ModalityPresetProviderTest {
 
   @Test
   void failing_provider_keeps_the_presets_of_the_image() {
-    PresetWindowLevel.setModalityPresetProvider(
-        (a, wl) -> {
-          throw new IllegalStateException("broken");
-        });
+    PresetWindowLevel.setModalityPresetProvider((a, wl) -> {
+      throw new IllegalStateException("broken");
+    });
 
     var presets = PresetWindowLevel.getPresetCollection(adapter("CT", 12), "[DICOM]", WL);
 

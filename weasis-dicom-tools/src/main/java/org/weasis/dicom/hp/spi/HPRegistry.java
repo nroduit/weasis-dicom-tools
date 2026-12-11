@@ -62,12 +62,11 @@ public class HPRegistry {
     if (provider == null) {
       throw new IllegalArgumentException("provider == null!");
     }
-    categoryMap.forEach(
-        (k, v) -> {
-          if (k.isInstance(provider)) {
-            v.add(provider);
-          }
-        });
+    categoryMap.forEach((k, v) -> {
+      if (k.isInstance(provider)) {
+        v.add(provider);
+      }
+    });
   }
 
   public <C extends HPCategoryService> boolean deregisterServiceProvider(

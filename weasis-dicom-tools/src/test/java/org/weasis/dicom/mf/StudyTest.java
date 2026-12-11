@@ -105,15 +105,14 @@ class StudyTest {
     @ParameterizedTest
     @NullAndEmptySource
     void properties_accept_null_and_empty_values(String value) {
-      assertDoesNotThrow(
-          () -> {
-            study.setStudyID(value);
-            study.setStudyDescription(value);
-            study.setStudyDate(value);
-            study.setStudyTime(value);
-            study.setAccessionNumber(value);
-            study.setReferringPhysicianName(value);
-          });
+      assertDoesNotThrow(() -> {
+        study.setStudyID(value);
+        study.setStudyDescription(value);
+        study.setStudyDate(value);
+        study.setStudyTime(value);
+        study.setAccessionNumber(value);
+        study.setReferringPhysicianName(value);
+      });
     }
   }
 

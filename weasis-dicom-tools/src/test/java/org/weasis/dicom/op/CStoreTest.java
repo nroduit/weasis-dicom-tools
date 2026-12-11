@@ -390,10 +390,9 @@ class CStoreTest {
       for (int i = 0; i < 2; i++) {
         final int index = i;
         threads[i] =
-            new Thread(
-                () -> {
-                  results[index] = CStore.process(callingNode, calledNode, testFiles);
-                });
+            new Thread(() -> {
+              results[index] = CStore.process(callingNode, calledNode, testFiles);
+            });
         threads[i].start();
       }
 

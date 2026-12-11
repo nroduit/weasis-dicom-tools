@@ -457,11 +457,9 @@ class CMoveIT {
     @DisplayName("Should work with all enabled configurations")
     List<DynamicTest> should_work_with_all_enabled_configurations() {
       return DicomTestConfig.getEnabledConfigurations().stream()
-          .map(
-              config ->
-                  DynamicTest.dynamicTest(
-                      "C-MOVE with " + config + " configuration",
-                      () -> testWithConfiguration(config)))
+          .map(config ->
+              DynamicTest.dynamicTest(
+                  "C-MOVE with " + config + " configuration", () -> testWithConfiguration(config)))
           .toList();
     }
 
@@ -579,18 +577,17 @@ class CMoveIT {
       var progress = createProgressTracker();
       var progressUpdates = new ArrayList<String>();
 
-      progress.addProgressListener(
-          p -> {
-            String update =
-                String.format(
-                    "Remaining: %d, Completed: %d, Failed: %d, Warning: %d",
-                    p.getNumberOfRemainingSuboperations(),
-                    p.getNumberOfCompletedSuboperations(),
-                    p.getNumberOfFailedSuboperations(),
-                    p.getNumberOfWarningSuboperations());
-            progressUpdates.add(update);
-            LOGGER.info("Progress update: " + update);
-          });
+      progress.addProgressListener(p -> {
+        String update =
+            String.format(
+                "Remaining: %d, Completed: %d, Failed: %d, Warning: %d",
+                p.getNumberOfRemainingSuboperations(),
+                p.getNumberOfCompletedSuboperations(),
+                p.getNumberOfFailedSuboperations(),
+                p.getNumberOfWarningSuboperations());
+        progressUpdates.add(update);
+        LOGGER.info("Progress update: " + update);
+      });
 
       var destinationAet = DicomTestConfig.getTestDestinationAet();
       var params = createStudyLevelParams();
@@ -624,13 +621,12 @@ class CMoveIT {
 
   private DicomProgress createProgressTracker() {
     var progress = new DicomProgress();
-    progress.addProgressListener(
-        p -> {
-          if (p.getNumberOfRemainingSuboperations() % 10 == 0
-              || p.getNumberOfRemainingSuboperations() < 5) {
-            LOGGER.fine("C-MOVE Progress - Remaining: " + p.getNumberOfRemainingSuboperations());
-          }
-        });
+    progress.addProgressListener(p -> {
+      if (p.getNumberOfRemainingSuboperations() % 10 == 0
+          || p.getNumberOfRemainingSuboperations() < 5) {
+        LOGGER.fine("C-MOVE Progress - Remaining: " + p.getNumberOfRemainingSuboperations());
+      }
+    });
     return progress;
   }
 

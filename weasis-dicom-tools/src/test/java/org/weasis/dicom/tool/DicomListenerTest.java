@@ -218,24 +218,22 @@ class DicomListenerTest {
 
       // Create multiple concurrent start attempts
       var future1 =
-          CompletableFuture.runAsync(
-              () -> {
-                try {
-                  dicomListener.start(scpNode);
-                } catch (Exception e) {
-                  // Expected for concurrent calls
-                }
-              });
+          CompletableFuture.runAsync(() -> {
+            try {
+              dicomListener.start(scpNode);
+            } catch (Exception e) {
+              // Expected for concurrent calls
+            }
+          });
 
       var future2 =
-          CompletableFuture.runAsync(
-              () -> {
-                try {
-                  dicomListener.start(scpNode);
-                } catch (Exception e) {
-                  // Expected for concurrent calls
-                }
-              });
+          CompletableFuture.runAsync(() -> {
+            try {
+              dicomListener.start(scpNode);
+            } catch (Exception e) {
+              // Expected for concurrent calls
+            }
+          });
 
       // Wait for both to complete
       CompletableFuture.allOf(future1, future2).join();

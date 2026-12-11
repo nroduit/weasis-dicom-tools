@@ -33,10 +33,9 @@ public record UpsResponse(int statusCode, Optional<String> location, List<String
 
   /** Returns the last path segment of {@link #location()}, i.e. the workitem UID on creation. */
   public Optional<String> workitemUid() {
-    return location.map(
-        l -> {
-          String path = l.endsWith("/") ? l.substring(0, l.length() - 1) : l;
-          return path.substring(path.lastIndexOf('/') + 1);
-        });
+    return location.map(l -> {
+      String path = l.endsWith("/") ? l.substring(0, l.length() - 1) : l;
+      return path.substring(path.lastIndexOf('/') + 1);
+    });
   }
 }

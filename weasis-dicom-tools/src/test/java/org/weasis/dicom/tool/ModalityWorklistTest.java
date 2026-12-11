@@ -487,12 +487,11 @@ class ModalityWorklistTest {
         for (int i = 0; i < 3; i++) {
           final int queryId = i;
           futures[i] =
-              CompletableFuture.supplyAsync(
-                  () -> {
-                    var callingNode = new DicomNode("MWL_SCU_" + queryId);
-                    var keys = createVariedQueryKeys(queryId);
-                    return ModalityWorklist.process(callingNode, calledNode, keys);
-                  });
+              CompletableFuture.supplyAsync(() -> {
+                var callingNode = new DicomNode("MWL_SCU_" + queryId);
+                var keys = createVariedQueryKeys(queryId);
+                return ModalityWorklist.process(callingNode, calledNode, keys);
+              });
         }
 
         // Wait for all queries to complete

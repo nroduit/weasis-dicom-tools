@@ -224,23 +224,21 @@ public final class LookupTableUtils {
     double width = exact ? config.window() : config.window() - 1.0;
     if (width <= 0) {
       IntStream.range(0, Array.getLength(outLut))
-          .forEach(
-              i -> {
-                int value =
-                    i + config.minInValue() <= center ? config.minOutValue() : config.maxOutValue();
-                setLutValue(outLut, config.minOutValue(), config.maxOutValue(), inverse, i, value);
-              });
+          .forEach(i -> {
+            int value =
+                i + config.minInValue() <= center ? config.minOutValue() : config.maxOutValue();
+            setLutValue(outLut, config.minOutValue(), config.maxOutValue(), inverse, i, value);
+          });
       return;
     }
     double slope = (config.maxOutValue() - config.minOutValue()) / width;
     double intercept = config.maxOutValue() - slope * (center + (width / 2.0));
 
     IntStream.range(0, Array.getLength(outLut))
-        .forEach(
-            i -> {
-              int value = (int) ((i + config.minInValue()) * slope + intercept);
-              setLutValue(outLut, config.minOutValue(), config.maxOutValue(), inverse, i, value);
-            });
+        .forEach(i -> {
+          int value = (int) ((i + config.minInValue()) * slope + intercept);
+          setLutValue(outLut, config.minOutValue(), config.maxOutValue(), inverse, i, value);
+        });
   }
 
   private static void setSigmoidLut(
@@ -250,18 +248,17 @@ public final class LookupTableUtils {
         calculateNormalization(config, normalize, SIGMOID_FACTOR, outRange, LutType.SIGMOID);
 
     IntStream.range(0, Array.getLength(outLut))
-        .forEach(
-            i -> {
-              double value =
-                  outRange
-                      / (1.0
-                          + Math.exp(
-                              (2.0 * SIGMOID_FACTOR / FACTOR_DIVISOR)
-                                  * (i + config.minInValue() - config.level())
-                                  / config.window()));
+        .forEach(i -> {
+          double value =
+              outRange
+                  / (1.0
+                      + Math.exp(
+                          (2.0 * SIGMOID_FACTOR / FACTOR_DIVISOR)
+                              * (i + config.minInValue() - config.level())
+                              / config.window()));
 
-              setNormalizedLutValue(outLut, config, inverse, normalize, normParams, i, value);
-            });
+          setNormalizedLutValue(outLut, config, inverse, normalize, normParams, i, value);
+        });
   }
 
   private static void setExponentialLut(LutConfiguration config, Object outLut, boolean inverse) {
@@ -270,17 +267,16 @@ public final class LookupTableUtils {
         calculateNormalization(config, true, LOG_EXP_FACTOR, outRange, LutType.EXPONENTIAL);
 
     IntStream.range(0, Array.getLength(outLut))
-        .forEach(
-            i -> {
-              double value =
-                  outRange
-                      * Math.exp(
-                          (LOG_EXP_FACTOR / FACTOR_DIVISOR)
-                              * (i + config.minInValue() - config.level())
-                              / config.window());
+        .forEach(i -> {
+          double value =
+              outRange
+                  * Math.exp(
+                      (LOG_EXP_FACTOR / FACTOR_DIVISOR)
+                          * (i + config.minInValue() - config.level())
+                          / config.window());
 
-              setNormalizedLutValue(outLut, config, inverse, true, normParams, i, value);
-            });
+          setNormalizedLutValue(outLut, config, inverse, true, normParams, i, value);
+        });
   }
 
   private static void setLogarithmicLut(LutConfiguration config, Object outLut, boolean inverse) {
@@ -289,16 +285,15 @@ public final class LookupTableUtils {
         calculateNormalization(config, true, LOG_EXP_FACTOR, outRange, LutType.LOGARITHMIC);
 
     IntStream.range(0, Array.getLength(outLut))
-        .forEach(
-            i -> {
-              double value =
-                  outRange
-                      * Math.log(
-                          (LOG_EXP_FACTOR / FACTOR_DIVISOR)
-                              * (1 + (i + config.minInValue() - config.level()) / config.window()));
+        .forEach(i -> {
+          double value =
+              outRange
+                  * Math.log(
+                      (LOG_EXP_FACTOR / FACTOR_DIVISOR)
+                          * (1 + (i + config.minInValue() - config.level()) / config.window()));
 
-              setNormalizedLutValue(outLut, config, inverse, true, normParams, i, value);
-            });
+          setNormalizedLutValue(outLut, config, inverse, true, normParams, i, value);
+        });
   }
 
   private static void setSequenceLut(
@@ -610,11 +605,10 @@ public final class LookupTableUtils {
   private static byte[] convertShortArrayToByteArray(short[] sData) {
     byte[] result = new byte[sData.length * 2];
     IntStream.range(0, sData.length)
-        .forEach(
-            i -> {
-              result[i * 2] = (byte) (sData[i] & BYTE_MASK);
-              result[i * 2 + 1] = (byte) ((sData[i] >> 8) & BYTE_MASK);
-            });
+        .forEach(i -> {
+          result[i * 2] = (byte) (sData[i] & BYTE_MASK);
+          result[i * 2 + 1] = (byte) ((sData[i] >> 8) & BYTE_MASK);
+        });
     return result;
   }
 

@@ -360,12 +360,11 @@ class MP4ParserTest {
 
     when(mockChannel.position()).thenAnswer(inv -> currentPosition.get());
     when(mockChannel.position(anyLong()))
-        .thenAnswer(
-            inv -> {
-              long newPos = inv.getArgument(0);
-              currentPosition.set(newPos);
-              return mockChannel;
-            });
+        .thenAnswer(inv -> {
+          long newPos = inv.getArgument(0);
+          currentPosition.set(newPos);
+          return mockChannel;
+        });
     when(mockChannel.size()).thenReturn(100L);
 
     // Create MP4 data with 'free' box instead of 'moov' box
@@ -390,19 +389,18 @@ class MP4ParserTest {
         };
 
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            inv -> {
-              ByteBuffer buf = inv.getArgument(0);
-              long pos = currentPosition.get();
-              int remaining = buf.remaining();
-              int available = (int) Math.min(remaining, mp4Data.length - pos);
+        .thenAnswer(inv -> {
+          ByteBuffer buf = inv.getArgument(0);
+          long pos = currentPosition.get();
+          int remaining = buf.remaining();
+          int available = (int) Math.min(remaining, mp4Data.length - pos);
 
-              if (available <= 0) return -1;
+          if (available <= 0) return -1;
 
-              buf.put(mp4Data, (int) pos, available);
-              currentPosition.addAndGet(available);
-              return available;
-            });
+          buf.put(mp4Data, (int) pos, available);
+          currentPosition.addAndGet(available);
+          return available;
+        });
   }
 
   private void setupMP4WithMissingTrackBox() throws IOException {
@@ -410,12 +408,11 @@ class MP4ParserTest {
 
     when(mockChannel.position()).thenAnswer(inv -> currentPosition.get());
     when(mockChannel.position(anyLong()))
-        .thenAnswer(
-            inv -> {
-              long newPos = inv.getArgument(0);
-              currentPosition.set(newPos);
-              return mockChannel;
-            });
+        .thenAnswer(inv -> {
+          long newPos = inv.getArgument(0);
+          currentPosition.set(newPos);
+          return mockChannel;
+        });
     when(mockChannel.size()).thenReturn(1000L);
 
     // Create MP4 data with 'moov' box but no 'trak' box inside
@@ -428,19 +425,18 @@ class MP4ParserTest {
         };
 
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            inv -> {
-              ByteBuffer buf = inv.getArgument(0);
-              long pos = currentPosition.get();
-              int remaining = buf.remaining();
-              int available = (int) Math.min(remaining, mp4Data.length - pos);
+        .thenAnswer(inv -> {
+          ByteBuffer buf = inv.getArgument(0);
+          long pos = currentPosition.get();
+          int remaining = buf.remaining();
+          int available = (int) Math.min(remaining, mp4Data.length - pos);
 
-              if (available <= 0) return -1;
+          if (available <= 0) return -1;
 
-              buf.put(mp4Data, (int) pos, available);
-              currentPosition.addAndGet(available);
-              return available;
-            });
+          buf.put(mp4Data, (int) pos, available);
+          currentPosition.addAndGet(available);
+          return available;
+        });
   }
 
   private void setupMP4WithUnknownSampleEntry() throws IOException {
@@ -455,22 +451,20 @@ class MP4ParserTest {
     lenient().when(mockChannel.position()).thenAnswer(inv -> currentPosition.get());
     lenient()
         .when(mockChannel.position(anyLong()))
-        .thenAnswer(
-            inv -> {
-              long newPos = inv.getArgument(0);
-              currentPosition.set(newPos);
-              return mockChannel;
-            });
+        .thenAnswer(inv -> {
+          long newPos = inv.getArgument(0);
+          currentPosition.set(newPos);
+          return mockChannel;
+        });
     when(mockChannel.size()).thenReturn(2000L);
 
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            inv -> {
-              ByteBuffer buf = inv.getArgument(0);
-              int call = callCount.incrementAndGet();
+        .thenAnswer(inv -> {
+          ByteBuffer buf = inv.getArgument(0);
+          int call = callCount.incrementAndGet();
 
-              return handleMultiTrackReads(buf, call, trackCount, currentPosition);
-            });
+          return handleMultiTrackReads(buf, call, trackCount, currentPosition);
+        });
   }
 
   private void setupMP4Stream(
@@ -488,12 +482,11 @@ class MP4ParserTest {
 
     when(mockChannel.position()).thenAnswer(inv -> currentPosition.get());
     when(mockChannel.position(anyLong()))
-        .thenAnswer(
-            inv -> {
-              long newPos = inv.getArgument(0);
-              currentPosition.set(newPos);
-              return mockChannel;
-            });
+        .thenAnswer(inv -> {
+          long newPos = inv.getArgument(0);
+          currentPosition.set(newPos);
+          return mockChannel;
+        });
     when(mockChannel.size()).thenReturn(2000L);
 
     // Create a structured byte array representing the MP4 file
@@ -622,19 +615,18 @@ class MP4ParserTest {
     final byte[] mp4Data = mp4Stream.toByteArray();
 
     when(mockChannel.read(any(ByteBuffer.class)))
-        .thenAnswer(
-            inv -> {
-              ByteBuffer buf = inv.getArgument(0);
-              long pos = currentPosition.get();
-              int remaining = buf.remaining();
-              int available = (int) Math.min(remaining, mp4Data.length - pos);
+        .thenAnswer(inv -> {
+          ByteBuffer buf = inv.getArgument(0);
+          long pos = currentPosition.get();
+          int remaining = buf.remaining();
+          int available = (int) Math.min(remaining, mp4Data.length - pos);
 
-              if (available <= 0) return -1;
+          if (available <= 0) return -1;
 
-              buf.put(mp4Data, (int) pos, available);
-              currentPosition.addAndGet(available);
-              return available;
-            });
+          buf.put(mp4Data, (int) pos, available);
+          currentPosition.addAndGet(available);
+          return available;
+        });
   }
 
   // Helper methods for writing binary data

@@ -238,10 +238,9 @@ class CMoveTest {
 
       // Start the operation in a separate thread since it will block
       var thread =
-          new Thread(
-              () -> {
-                CMove.process(callingNode, calledNode, DESTINATION_AET, testProgress, keys);
-              });
+          new Thread(() -> {
+            CMove.process(callingNode, calledNode, DESTINATION_AET, testProgress, keys);
+          });
       thread.start();
 
       // Wait a short time for the operation to begin and potentially trigger progress

@@ -352,12 +352,11 @@ class AdvancedParamsTest {
       var callingNode = new DicomNode("CALLING_AET", "localhost", 11112);
 
       // When & Then - Should not throw exceptions
-      assertDoesNotThrow(
-          () -> {
-            advancedParams.configureConnect(mockAssociateRQ, mockRemoteConnection, calledNode);
-            advancedParams.configureBind(mockApplicationEntity, mockConnection, callingNode);
-            advancedParams.configure(mockConnection);
-          });
+      assertDoesNotThrow(() -> {
+        advancedParams.configureConnect(mockAssociateRQ, mockRemoteConnection, calledNode);
+        advancedParams.configureBind(mockApplicationEntity, mockConnection, callingNode);
+        advancedParams.configure(mockConnection);
+      });
     }
 
     private AdvancedParams createCompleteAdvancedParams() {

@@ -150,7 +150,7 @@ class WaveformTranscoderTest {
     return param;
   }
 
-      /** The spool files are created in the shared temp directory: only their owner may read them. */
+  /** The spool files are created in the shared temp directory: only their owner may read them. */
   @Test
   void the_spool_files_are_readable_by_their_owner_only() throws IOException {
     assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"));

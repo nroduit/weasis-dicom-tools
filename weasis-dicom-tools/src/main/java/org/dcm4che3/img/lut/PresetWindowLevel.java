@@ -390,22 +390,20 @@ public class PresetWindowLevel {
 
     private LutShape getLutShape(VoiLutModule voi) {
       return voi.getVoiLutFunction()
-          .map(
-              function ->
-                  switch (function.trim().toUpperCase(Locale.ROOT)) {
-                    case "SIGMOID" ->
-                        new LutShape(Function.SIGMOID, Function.SIGMOID + dicomKeyWord);
-                    case "LINEAR_EXACT" ->
-                        new LutShape(Function.LINEAR_EXACT, Function.LINEAR_EXACT + dicomKeyWord);
-                    case "LINEAR" -> new LutShape(Function.LINEAR, Function.LINEAR + dicomKeyWord);
-                    default -> {
-                      // Deviation: an undefined VOI LUT Function (PS3.3 C.11.2.1.3 only defines
-                      // LINEAR, LINEAR_EXACT and SIGMOID) falls back to LINEAR instead of
-                      // rejecting the window.
-                      LOGGER.warn("Unknown VOI LUT Function '{}', LINEAR is used", function);
-                      yield LutShape.LINEAR;
-                    }
-                  })
+          .map(function ->
+              switch (function.trim().toUpperCase(Locale.ROOT)) {
+                case "SIGMOID" -> new LutShape(Function.SIGMOID, Function.SIGMOID + dicomKeyWord);
+                case "LINEAR_EXACT" ->
+                    new LutShape(Function.LINEAR_EXACT, Function.LINEAR_EXACT + dicomKeyWord);
+                case "LINEAR" -> new LutShape(Function.LINEAR, Function.LINEAR + dicomKeyWord);
+                default -> {
+                  // Deviation: an undefined VOI LUT Function (PS3.3 C.11.2.1.3 only defines
+                  // LINEAR, LINEAR_EXACT and SIGMOID) falls back to LINEAR instead of
+                  // rejecting the window.
+                  LOGGER.warn("Unknown VOI LUT Function '{}', LINEAR is used", function);
+                  yield LutShape.LINEAR;
+                }
+              })
           .orElse(LutShape.LINEAR);
     }
 

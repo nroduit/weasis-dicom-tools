@@ -654,12 +654,11 @@ class ArcQueryTest {
       var resultList =
           new ArrayList<>(
               IntStream.range(0, 50)
-                  .mapToObj(
-                      i -> {
-                        var result = createTestQueryResult();
-                        result.setViewerMessage(ViewerMessage.info("Message " + i, "Content " + i));
-                        return result;
-                      })
+                  .mapToObj(i -> {
+                    var result = createTestQueryResult();
+                    result.setViewerMessage(ViewerMessage.info("Message " + i, "Content " + i));
+                    return result;
+                  })
                   .toList());
 
       var query = new ArcQuery(resultList);

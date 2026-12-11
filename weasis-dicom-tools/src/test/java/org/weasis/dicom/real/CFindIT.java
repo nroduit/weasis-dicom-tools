@@ -194,11 +194,10 @@ class CFindIT {
     @DisplayName("Should work with all enabled configurations")
     Iterable<DynamicTest> should_work_with_all_enabled_configurations() {
       return DicomTestConfig.getEnabledConfigurations().stream()
-          .map(
-              configName ->
-                  DynamicTest.dynamicTest(
-                      "Test with " + configName + " configuration",
-                      () -> testWithSpecificConfiguration(configName)))
+          .map(configName ->
+              DynamicTest.dynamicTest(
+                  "Test with " + configName + " configuration",
+                  () -> testWithSpecificConfiguration(configName)))
           .toList();
     }
 

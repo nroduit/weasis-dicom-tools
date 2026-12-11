@@ -210,18 +210,17 @@ class AnatomicRegionTest {
     @TestFactory
     Stream<DynamicTest> modifier_operations_with_various_combinations() {
       return SAMPLE_MODIFIERS.stream()
-          .map(
-              modifier ->
-                  DynamicTest.dynamicTest(
-                      "Add and remove " + modifier.name(),
-                      () -> {
-                        var testRegion = new AnatomicRegion(BodyPart.LUNG);
-                        testRegion.addModifier(modifier);
-                        assertTrue(testRegion.getModifiers().contains(modifier));
+          .map(modifier ->
+              DynamicTest.dynamicTest(
+                  "Add and remove " + modifier.name(),
+                  () -> {
+                    var testRegion = new AnatomicRegion(BodyPart.LUNG);
+                    testRegion.addModifier(modifier);
+                    assertTrue(testRegion.getModifiers().contains(modifier));
 
-                        testRegion.removeModifier(modifier);
-                        assertFalse(testRegion.getModifiers().contains(modifier));
-                      }));
+                    testRegion.removeModifier(modifier);
+                    assertFalse(testRegion.getModifiers().contains(modifier));
+                  }));
     }
   }
 
@@ -847,11 +846,10 @@ class AnatomicRegionTest {
 
       List<String> missing =
           cid4031.stream()
-              .filter(
-                  c -> {
-                    BodyPart part = BodyPart.fromCode(c);
-                    return part == null || !part.isCommon();
-                  })
+              .filter(c -> {
+                BodyPart part = BodyPart.fromCode(c);
+                return part == null || !part.isCommon();
+              })
               .toList();
 
       assertEquals(List.of(), missing);

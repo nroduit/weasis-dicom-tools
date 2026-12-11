@@ -459,20 +459,19 @@ class DateTimeUtilsTest {
     @ParameterizedTest
     @ValueSource(strings = {"  20240715  ", "  123059  ", "  20240715123059  "})
     void handle_whitespace_in_parsing(String input) {
-      assertDoesNotThrow(
-          () -> {
-            if (input.trim().length() == 8 && !input.contains(":")) {
-              if (input.trim().matches("\\d{8}")) {
-                DateTimeUtils.parseDA(input);
-              } else {
-                DateTimeUtils.parseDT(input);
-              }
-            } else if (input.trim().length() == 6 || input.contains(":")) {
-              DateTimeUtils.parseTM(input);
-            } else {
-              DateTimeUtils.parseDT(input);
-            }
-          });
+      assertDoesNotThrow(() -> {
+        if (input.trim().length() == 8 && !input.contains(":")) {
+          if (input.trim().matches("\\d{8}")) {
+            DateTimeUtils.parseDA(input);
+          } else {
+            DateTimeUtils.parseDT(input);
+          }
+        } else if (input.trim().length() == 6 || input.contains(":")) {
+          DateTimeUtils.parseTM(input);
+        } else {
+          DateTimeUtils.parseDT(input);
+        }
+      });
     }
 
     @Test

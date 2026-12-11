@@ -980,14 +980,12 @@ class AbstractQueryResultTest {
       try {
         var futures =
             IntStream.range(0, 100)
-                .mapToObj(
-                    i ->
-                        executorService.submit(
-                            () -> {
-                              var patient = createTestPatient("PAT" + i, "ISSUER" + i);
-                              result.addPatient(patient);
-                              return patient;
-                            }))
+                .mapToObj(i ->
+                    executorService.submit(() -> {
+                      var patient = createTestPatient("PAT" + i, "ISSUER" + i);
+                      result.addPatient(patient);
+                      return patient;
+                    }))
                 .toList();
 
         // Wait for all tasks to complete
@@ -1015,23 +1013,19 @@ class AbstractQueryResultTest {
         // Add patients concurrently
         futures.addAll(
             IntStream.range(50, 75)
-                .mapToObj(
-                    i ->
-                        executorService.submit(
-                            () -> {
-                              result.addPatient(createTestPatient("NEW_PAT" + i, null));
-                            }))
+                .mapToObj(i ->
+                    executorService.submit(() -> {
+                      result.addPatient(createTestPatient("NEW_PAT" + i, null));
+                    }))
                 .toList());
 
         // Remove patients concurrently
         futures.addAll(
             IntStream.range(0, 25)
-                .mapToObj(
-                    i ->
-                        executorService.submit(
-                            () -> {
-                              result.removePatient("PAT" + i, null);
-                            }))
+                .mapToObj(i ->
+                    executorService.submit(() -> {
+                      result.removePatient("PAT" + i, null);
+                    }))
                 .toList());
 
         // Wait for all operations to complete

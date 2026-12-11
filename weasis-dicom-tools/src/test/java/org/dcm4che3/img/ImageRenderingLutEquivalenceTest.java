@@ -149,17 +149,16 @@ class ImageRenderingLutEquivalenceTest {
             for (int outputBits : new int[] {8, 16}) {
               var params = params(shape, window, inverse, padding, outputBits);
               compare(image, adapter, params)
-                  .ifPresent(
-                      d ->
-                          differences.add(
-                              "%s window=%s inverse=%b padding=%b bits=%d: %s"
-                                  .formatted(
-                                      shape,
-                                      window == null ? "default" : window[0] + "/" + window[1],
-                                      inverse,
-                                      padding,
-                                      outputBits,
-                                      d)));
+                  .ifPresent(d ->
+                      differences.add(
+                          "%s window=%s inverse=%b padding=%b bits=%d: %s"
+                              .formatted(
+                                  shape,
+                                  window == null ? "default" : window[0] + "/" + window[1],
+                                  inverse,
+                                  padding,
+                                  outputBits,
+                                  d)));
             }
           }
         }

@@ -64,6 +64,7 @@ import org.weasis.opencv.data.ImageCV;
 import org.weasis.opencv.data.LookupTableCV;
 import org.weasis.opencv.data.PlanarImage;
 import org.weasis.opencv.natives.NativeLibrary;
+import org.weasis.opencv.natives.NativePaths;
 import org.weasis.opencv.op.ImageConversion;
 import org.weasis.opencv.op.ImageTransformer;
 
@@ -156,7 +157,7 @@ public class DicomImageReader extends ImageReader {
     dis.setIncludeBulkData(IncludeBulkData.URI);
     dis.setBulkDataDescriptor(BULK_DATA_DESCRIPTOR);
     // Avoid copying pixel data to temporary file
-    dis.setURI(dis.getPath().toUri().toString());
+    dis.setURI(DicomFileInputStream.toBulkDataUri(dis.getPath()));
   }
 
   /** Gets the image descriptor containing DICOM image metadata. */
@@ -450,6 +451,10 @@ public class DicomImageReader extends ImageReader {
             ? readRawBytesData(buffer, dcmFlags, desc)
             : readCompressedBytesData(buffer, dcmFlags);
 
+    if (imageCV.empty()) {
+      throw new IOException(
+          "Cannot decode the pixel data of frame %d (%s)".formatted(frameIndex, tsuid));
+    }
     return applyReleaseImageAfterProcessing(imageCV, param);
   }
 
@@ -538,6 +543,12 @@ public class DicomImageReader extends ImageReader {
                 tsuid)
             : readCompressedImageData(segmentedStream, dcmFlags, positions, lengths);
 
+    if (imageCV.empty()) {
+      // The native reader gives an empty image when the file cannot be opened or decoded
+      throw new IOException(
+          "Cannot read the pixel data of frame %d in %s"
+              .formatted(frameIndex, segmentedStream.path()));
+    }
     return applyReleaseImageAfterProcessing(imageCV, param);
   }
 
@@ -548,7 +559,8 @@ public class DicomImageReader extends ImageReader {
       PixelDataInfo pixelInfo,
       MatOfDouble positions,
       MatOfDouble lengths,
-      String tsuid) {
+      String tsuid)
+      throws IOException {
     int bitsStored = desc.getBitsStored();
     int bits = (bitsStored <= 8 && desc.getBitsAllocated() > 8) ? 9 : bitsStored;
     int streamVR = pixelInfo.pixelDataVR.vr.numEndianBytes();
@@ -574,24 +586,27 @@ public class DicomImageReader extends ImageReader {
     }
     return ImageCV.fromMat(
         Imgcodecs.dicomRawFileRead(
-            segmentedStream.path().toString(),
+            NativePaths.toNativePath(segmentedStream.path()),
             positions,
             lengths,
             dicomParams,
             desc.getPhotometricInterpretation().name()));
   }
 
-  private static Mat geBufferData(BulkData bulkData) {
+  private static Mat geBufferData(BulkData bulkData) throws IOException {
+    int length = bulkData.length();
+    byte[] b;
     try (BufferedInputStream input = new BufferedInputStream(bulkData.openStream())) {
-      Mat buf = new Mat(1, bulkData.length(), CvType.CV_8UC1);
-      byte[] b = new byte[bulkData.length()];
-      input.read(b, 0, b.length);
-      buf.put(0, 0, b);
-      return buf;
-    } catch (Exception e) {
-      LOG.error("Reading bulk data", e);
+      b = input.readNBytes(length);
     }
-    return new Mat();
+    if (b.length != length) {
+      // A partial buffer would be decoded as an image with missing rows
+      throw new IOException(
+          "Pixel data truncated: %d bytes read, %d expected".formatted(b.length, length));
+    }
+    Mat buf = new Mat(1, length, CvType.CV_8UC1);
+    buf.put(0, 0, b);
+    return buf;
   }
 
   private ImageCV readCompressedImageData(
@@ -601,7 +616,7 @@ public class DicomImageReader extends ImageReader {
       MatOfDouble lengths) {
     return ImageCV.fromMat(
         Imgcodecs.dicomJpgFileRead(
-            segmentedStream.path().toString(),
+            NativePaths.toNativePath(segmentedStream.path()),
             positions,
             lengths,
             dcmFlags,

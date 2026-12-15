@@ -32,6 +32,7 @@ import org.dcm4che3.imageio.codec.jpeg.JPEGHeader;
 import org.dcm4che3.imageio.codec.jpeg.JPEGParser;
 import org.dcm4che3.imageio.codec.mp4.MP4Parser;
 import org.dcm4che3.imageio.codec.mpeg.MPEG2Parser;
+import org.dcm4che3.img.stream.DicomFileInputStream;
 import org.dcm4che3.io.DicomOutputStream;
 import org.dcm4che3.util.ByteUtils;
 import org.dcm4che3.util.UIDUtils;
@@ -118,7 +119,8 @@ public final class Dicomizer {
 
   private static void setupBulkData(
       Attributes attrs, Path inputFile, long fileLength, String mimeType) {
-    BulkData bulk = new BulkData(inputFile.toUri().toString(), 0, fileLength, false);
+    BulkData bulk =
+        new BulkData(DicomFileInputStream.toBulkDataUri(inputFile), 0, fileLength, false);
     attrs.setValue(Tag.EncapsulatedDocument, VR.OB, bulk);
     attrs.setString(Tag.MIMETypeOfEncapsulatedDocument, VR.LO, mimeType);
   }

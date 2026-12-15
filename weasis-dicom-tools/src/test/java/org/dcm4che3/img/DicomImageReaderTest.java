@@ -21,6 +21,7 @@ import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -39,8 +40,12 @@ import org.junit.jupiter.api.DisplayNameGenerator.ReplaceUnderscores;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
 import org.weasis.opencv.data.ImageCV;
@@ -233,6 +238,63 @@ class DicomImageReaderTest {
     assertTrue(DicomImageReader.isSupportedSyntax(UID.HTJ2KLosslessRPCL));
     assertTrue(DicomImageReader.isSupportedSyntax(UID.HTJ2K));
     assertFalse(DicomImageReader.isSupportedSyntax("1.2.3.4.5.6.7.8.9"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"mono2-CT-16bit.dcm", "CT-JPEGLosslessSV1.dcm", "ybrFull-RLE.dcm"})
+  void read_file_with_a_path_longer_than_the_windows_limit(String filename, @TempDir Path tempDir)
+      throws IOException {
+    // 259 characters is the longest path the Windows file functions accept without a prefix
+    Path dir = tempDir;
+    while (dir.toAbsolutePath().toString().length() < 300) {
+      dir = dir.resolve("directory-name-of-thirty-chars");
+    }
+    Files.createDirectories(dir);
+    Path longFile = dir.resolve(filename);
+    Files.copy(TEST_RESOURCES.resolve(filename), longFile);
+    // Redundant segments, as given by a temporary folder declared with a relative path
+    Path redundant = dir.resolve("..").resolve(dir.getFileName()).resolve(filename);
+
+    var expected = readDicomFile(filename).get(0);
+
+    for (Path path : List.of(longFile, redundant)) {
+      var testReader = new DicomImageReader(new DicomImageReaderSpi());
+      try (var inputStream = new DicomFileInputStream(path)) {
+        testReader.setInput(inputStream);
+        PlanarImage image = testReader.getPlanarImage(0, null);
+
+        assertEquals(expected.width(), image.width());
+        assertEquals(expected.height(), image.height());
+        assertEquals(expected.type(), image.type());
+        assertEquals(
+            0.0,
+            Core.norm(expected.toMat(), image.toMat(), Core.NORM_INF),
+            "Pixel values differ for " + path);
+      } finally {
+        testReader.dispose();
+      }
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"mono2-CT-16bit.dcm", "CT-JPEGLosslessSV1.dcm", "ybrFull-RLE.dcm"})
+  @DisabledOnOs(OS.WINDOWS) // an open file cannot be deleted there
+  void fail_when_the_pixel_data_cannot_be_read(String filename, @TempDir Path tempDir)
+      throws IOException {
+    Path file = tempDir.resolve(filename);
+    Files.copy(TEST_RESOURCES.resolve(filename), file);
+
+    var testReader = new DicomImageReader(new DicomImageReaderSpi());
+    try (var inputStream = new DicomFileInputStream(file)) {
+      testReader.setInput(inputStream);
+      assertEquals(1, testReader.getNumImages(true));
+      Files.delete(file);
+
+      IOException e = assertThrows(IOException.class, () -> testReader.getPlanarImage(0, null));
+      assertTrue(e.getMessage().contains(file.getFileName().toString()));
+    } finally {
+      testReader.dispose();
+    }
   }
 
   @Test

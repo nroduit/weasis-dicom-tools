@@ -27,6 +27,7 @@ import org.dcm4che3.data.BulkData;
 import org.dcm4che3.data.Fragments;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.VR;
+import org.dcm4che3.img.stream.DicomFileInputStream;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
 import org.weasis.opencv.waveform.T261Parameters;
@@ -147,7 +148,7 @@ public final class EncodedWaveform implements AutoCloseable {
         throw new IOException("Odd native waveform length " + written);
       }
       VR vr = bytesPerSample == 1 ? VR.OB : VR.OW;
-      BulkData bulk = new BulkData(file.toUri().toString(), 0, written, false);
+      BulkData bulk = new BulkData(DicomFileInputStream.toBulkDataUri(file), 0, written, false);
       return new EncodedWaveform(file, vr, bulk, 1, source.length());
     } catch (IOException | RuntimeException e) {
       Files.deleteIfExists(file);

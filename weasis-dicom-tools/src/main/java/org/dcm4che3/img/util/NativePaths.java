@@ -23,10 +23,11 @@ import java.util.Objects;
 public final class NativePaths {
 
   /**
-   * Length from which the extended-length form is used on Windows. It is below the limit of the
-   * system (260 with the terminating null, 248 for a directory).
+   * Length from which the extended-length form is used on Windows: the file functions accept 259
+   * characters (260 with the terminating null). The native library only opens files, the folders
+   * are created by Java, so a path that opens today is given exactly as before.
    */
-  static final int WINDOWS_LONG_PATH = 248;
+  static final int WINDOWS_LONG_PATH = 260;
 
   static final String EXTENDED_PREFIX = "\\\\?\\";
   static final String EXTENDED_UNC_PREFIX = "\\\\?\\UNC\\";
@@ -38,15 +39,32 @@ public final class NativePaths {
   private NativePaths() {}
 
   /**
-   * Returns the absolute and normalized form of the path, in the extended-length form when the
-   * system is Windows and the path is too long for the native file functions.
+   * Returns the absolute form of the path. On Windows it is also normalized, and in the
+   * extended-length form when it is too long for the native file functions.
+   *
+   * <p>Only Windows needs the normalization: the extended-length form switches off the parsing of
+   * the path, so it must not hold {@code .} or {@code ..} segments, and the system removes them
+   * without looking at the files anyway. Elsewhere the path is left to the system, which resolves
+   * {@code ..} after a symbolic link and not before it.
    *
    * @param path the file to open
    * @return the string to give to the native library
    */
   public static String toNativePath(Path path) {
+    return toNativePath(path, WINDOWS);
+  }
+
+  /**
+   * @param path the file to open
+   * @param windows true to apply the Windows rule
+   */
+  static String toNativePath(Path path, boolean windows) {
     Objects.requireNonNull(path, "path");
-    return toNativePath(path.toAbsolutePath().normalize().toString(), WINDOWS);
+    Path absolute = path.toAbsolutePath();
+    if (!windows) {
+      return absolute.toString();
+    }
+    return toNativePath(absolute.normalize().toString(), true);
   }
 
   /**

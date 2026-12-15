@@ -88,18 +88,37 @@ class NativePathsTest {
   }
 
   @Test
-  @DisplayName("The path is made absolute and its redundant segments are removed")
-  void pathIsAbsoluteAndNormalized() {
+  @DisplayName("A path that opens today is given as before, from 259 characters down")
+  void pathBelowTheSystemLimitIsUnchanged() {
+    assertEquals(260, NativePaths.WINDOWS_LONG_PATH);
+    String longest = windowsPath("C:\\", 259);
+    assertEquals(longest, NativePaths.toNativePath(longest, true));
+    String first = windowsPath("C:\\", 260);
+    assertEquals("\\\\?\\" + first, NativePaths.toNativePath(first, true));
+  }
+
+  @Test
+  @DisplayName("On Windows the path is made absolute and its redundant segments are removed")
+  void windowsPathIsAbsoluteAndNormalized() {
     Path relative = Path.of("folder", "sub", "..", ".", "image.dcm");
-    String result = NativePaths.toNativePath(relative);
+    String result = NativePaths.toNativePath(relative, true);
 
     Path expected = Path.of("folder", "image.dcm").toAbsolutePath();
-    assertTrue(Path.of(result).isAbsolute());
     assertFalse(result.contains(".."));
     assertTrue(result.endsWith(expected.getFileName().toString()));
-    if (result.length() < NativePaths.WINDOWS_LONG_PATH) {
+    if (expected.toString().length() < NativePaths.WINDOWS_LONG_PATH) {
       assertEquals(expected.toString(), result);
     }
+  }
+
+  @Test
+  @DisplayName("On the other systems the path is made absolute and left to the system")
+  void otherSystemsKeepTheSegments() {
+    Path relative = Path.of("folder", "link", "..", "image.dcm");
+    String result = NativePaths.toNativePath(relative, false);
+
+    assertTrue(Path.of(result).isAbsolute());
+    assertEquals(relative.toAbsolutePath().toString(), result);
   }
 
   @Test

@@ -43,6 +43,7 @@ import org.dcm4che3.img.stream.ExtendSegmentedInputImageStream;
 import org.dcm4che3.img.stream.ImageDescriptor;
 import org.dcm4che3.img.stream.SeekableInMemoryByteChannel;
 import org.dcm4che3.img.util.Editable;
+import org.dcm4che3.img.util.NativePaths;
 import org.dcm4che3.img.util.PaletteColorUtils;
 import org.dcm4che3.img.util.PixelDataUtils;
 import org.dcm4che3.img.util.SupplierEx;
@@ -538,6 +539,12 @@ public class DicomImageReader extends ImageReader {
                 tsuid)
             : readCompressedImageData(segmentedStream, dcmFlags, positions, lengths);
 
+    if (imageCV.empty()) {
+      // The native reader gives an empty image when the file cannot be opened or decoded
+      throw new IOException(
+          "Cannot read the pixel data of frame %d in %s"
+              .formatted(frameIndex, segmentedStream.path()));
+    }
     return applyReleaseImageAfterProcessing(imageCV, param);
   }
 
@@ -574,7 +581,7 @@ public class DicomImageReader extends ImageReader {
     }
     return ImageCV.fromMat(
         Imgcodecs.dicomRawFileRead(
-            segmentedStream.path().toString(),
+            NativePaths.toNativePath(segmentedStream.path()),
             positions,
             lengths,
             dicomParams,
@@ -601,7 +608,7 @@ public class DicomImageReader extends ImageReader {
       MatOfDouble lengths) {
     return ImageCV.fromMat(
         Imgcodecs.dicomJpgFileRead(
-            segmentedStream.path().toString(),
+            NativePaths.toNativePath(segmentedStream.path()),
             positions,
             lengths,
             dcmFlags,

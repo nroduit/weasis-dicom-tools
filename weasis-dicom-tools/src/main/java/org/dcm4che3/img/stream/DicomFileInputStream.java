@@ -11,6 +11,7 @@ package org.dcm4che3.img.stream;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -69,6 +70,25 @@ public class DicomFileInputStream extends DicomInputStream implements ImageReade
             DicomUtils.FILE_BUFFER_SIZE));
     this.path = path;
     this.metadata.set(metadata);
+  }
+
+  /**
+   * Returns the URI under which the bulk data of a file are referenced.
+   *
+   * <p>dcm4che turns this URI back into a {@link java.io.File}. A file on a network share must then
+   * be written {@code file:////server/share/...}, as {@link java.io.File#toURI()} does: the form of
+   * {@link Path#toUri()}, {@code file://server/share/...}, names a server and is refused, so that
+   * the bulk data (a palette, an overlay) of such a file could not be read.
+   *
+   * @param path the DICOM file
+   * @return the URI string for {@link DicomInputStream#setURI(String)} or a {@code BulkData}
+   */
+  public static String toBulkDataUri(Path path) {
+    Objects.requireNonNull(path, "Path cannot be null");
+    if (path.getFileSystem() == FileSystems.getDefault()) {
+      return path.toFile().toURI().toString();
+    }
+    return path.toUri().toString();
   }
 
   /**

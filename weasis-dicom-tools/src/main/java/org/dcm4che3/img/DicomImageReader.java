@@ -157,7 +157,7 @@ public class DicomImageReader extends ImageReader {
     dis.setIncludeBulkData(IncludeBulkData.URI);
     dis.setBulkDataDescriptor(BULK_DATA_DESCRIPTOR);
     // Avoid copying pixel data to temporary file
-    dis.setURI(dis.getPath().toUri().toString());
+    dis.setURI(DicomFileInputStream.toBulkDataUri(dis.getPath()));
   }
 
   /** Gets the image descriptor containing DICOM image metadata. */

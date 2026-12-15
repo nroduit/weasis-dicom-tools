@@ -157,7 +157,7 @@ public final class EncodedWaveform implements AutoCloseable {
   }
 
   private static Fragments fragmentsOf(Path file, List<Long> lengths) {
-    String uri = file.toUri().toString();
+    String uri = DicomFileInputStream.toBulkDataUri(file);
     Fragments fragments = new Fragments(VR.OB, false, lengths.size() + 1);
     ByteBuffer table = ByteBuffer.allocate(4 * lengths.size()).order(ByteOrder.LITTLE_ENDIAN);
     long fileOffset = 0;

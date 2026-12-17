@@ -277,12 +277,15 @@ class DicomImageReaderTest {
     }
   }
 
-  @Test
+  // No uncompressed file here: the native library of the 5.0.0 line decodes a zero-filled
+  // buffer when it cannot read one, without any error (fixed from 5.1.0)
+  @ParameterizedTest
+  @ValueSource(strings = {"CT-JPEGLosslessSV1.dcm", "ybrFull-RLE.dcm"})
   @DisabledOnOs(OS.WINDOWS) // an open file cannot be deleted there
-  void fail_when_the_compressed_pixel_data_cannot_be_read(@TempDir Path tempDir)
+  void fail_when_the_pixel_data_cannot_be_read(String filename, @TempDir Path tempDir)
       throws IOException {
-    Path file = tempDir.resolve("CT-JPEGLosslessSV1.dcm");
-    Files.copy(TEST_RESOURCES.resolve("CT-JPEGLosslessSV1.dcm"), file);
+    Path file = tempDir.resolve(filename);
+    Files.copy(TEST_RESOURCES.resolve(filename), file);
 
     var testReader = new DicomImageReader(new DicomImageReaderSpi());
     try (var inputStream = new DicomFileInputStream(file)) {

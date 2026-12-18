@@ -60,6 +60,9 @@ public class GetSCU implements AutoCloseable {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(GetSCU.class);
 
+  /** Presentation context IDs are the odd numbers from 1 to 255. */
+  public static final int MAX_PRESENTATION_CONTEXTS = 128;
+
   /** Supported DICOM information models for C-GET operations. */
   public enum InformationModel {
     PatientRoot(UID.PatientRootQueryRetrieveInformationModelGet, "STUDY"),
@@ -257,8 +260,15 @@ public class GetSCU implements AutoCloseable {
     this.inFilter = inFilter;
   }
 
-  /** Adds an offered storage SOP class for the association. */
+  /**
+   * Adds an offered storage SOP class for the association. Each call adds a presentation context,
+   * and is ignored once the association holds the 128 contexts it can carry.
+   */
   public void addOfferedStorageSOPClass(String cuid, String... tsuids) {
+    if (rq.getNumberOfPresentationContexts() >= MAX_PRESENTATION_CONTEXTS) {
+      LOGGER.warn("No presentation context left to offer the storage SOP class {}", cuid);
+      return;
+    }
     if (!rq.containsPresentationContextFor(cuid)) {
       rq.addRoleSelection(new RoleSelection(cuid, false, true));
     }

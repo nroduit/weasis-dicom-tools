@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -370,6 +372,34 @@ class DicomOutputDataTest {
             dataSet.getString(Tag.PhotometricInterpretation));
         assertEquals(0, dataSet.getInt(Tag.PlanarConfiguration, 0));
       }
+    }
+
+    @Test
+    void should_write_32_bit_unsigned_values_decoded_as_doubles_as_32_bit_integers()
+        throws IOException {
+      // StoredValues decodes 32-bit unsigned values as doubles when one reaches 2^31
+      var image = new ImageCV(1, 3, CvType.CV_64FC1);
+      image.put(0, 0, 4_000_000_000.0, 4_294_967_295.0, 7.0);
+      var desc = createTestDescriptor(32, 32, false);
+      var outputData = new DicomOutputData(image, desc, UID.ExplicitVRLittleEndian);
+
+      var baos = new ByteArrayOutputStream();
+      var dataSet = new Attributes(testAttributes);
+      try (var dos = new DicomOutputStream(baos, outputData.getTsuid())) {
+        outputData.writeRawImageData(dos, dataSet);
+      }
+
+      assertEquals(32, dataSet.getInt(Tag.BitsAllocated, 0));
+      assertEquals(32, dataSet.getInt(Tag.BitsStored, 0));
+      assertEquals(0, dataSet.getInt(Tag.PixelRepresentation, -1));
+      byte[] written = baos.toByteArray();
+      var pixels = ByteBuffer.wrap(written, written.length - 12, 12).order(ByteOrder.LITTLE_ENDIAN);
+      assertEquals(4_000_000_000L, Integer.toUnsignedLong(pixels.getInt()));
+      assertEquals(4_294_967_295L, Integer.toUnsignedLong(pixels.getInt()));
+      assertEquals(7, pixels.getInt());
+      // Pixel Data element header: tag, VR OB, reserved, length of the 3 samples
+      var header = ByteBuffer.wrap(written, written.length - 16, 4).order(ByteOrder.LITTLE_ENDIAN);
+      assertEquals(12, header.getInt());
     }
 
     @Test

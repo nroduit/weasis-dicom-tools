@@ -172,4 +172,51 @@ class StoredValuesTest {
 
     assertSame(img, StoredValues.normalize(img, new ImageDescriptor(attrs), true));
   }
+
+  @Test
+  void one_bit_samples_are_zero_or_one() {
+    // The native reader unpacks the bits to 0 and 255
+    var img = image8(CvType.CV_8UC1, (byte) 0, (byte) 255, (byte) 255, (byte) 0);
+
+    var result = StoredValues.normalize(img, descriptor(1, 1, 0, false), true);
+
+    assertEquals(CvType.CV_8UC1, result.type());
+    byte[] values = new byte[4];
+    result.get(0, 0, values);
+    assertArrayEquals(new byte[] {0, 1, 1, 0}, values);
+  }
+
+  private static ImageCV image32(int... values) {
+    var img = new ImageCV(1, values.length, CvType.CV_32SC1);
+    img.put(0, 0, values);
+    return img;
+  }
+
+  @Test
+  void unsigned_32_bit_values_from_2_pow_31_become_exact_doubles() {
+    // 4000000000 and 4294967295 are decoded as the signed integers -294967296 and -1
+    var img = image32((int) 4_000_000_000L, -1, 0, Integer.MAX_VALUE);
+
+    var result = StoredValues.normalize(img, descriptor(32, 32, 31, false), true);
+
+    assertEquals(CvType.CV_64FC1, result.type());
+    double[] values = new double[4];
+    result.get(0, 0, values);
+    assertArrayEquals(
+        new double[] {4_000_000_000.0, 4_294_967_295.0, 0, Integer.MAX_VALUE}, values);
+  }
+
+  @Test
+  void unsigned_32_bit_values_below_2_pow_31_keep_the_same_image() {
+    var img = image32(0, 1, 70_000, Integer.MAX_VALUE);
+
+    assertSame(img, StoredValues.normalize(img, descriptor(32, 32, 31, false), true));
+  }
+
+  @Test
+  void signed_32_bit_values_keep_the_same_image() {
+    var img = image32(-5, 1, Integer.MIN_VALUE, Integer.MAX_VALUE);
+
+    assertSame(img, StoredValues.normalize(img, descriptor(32, 32, 31, true), true));
+  }
 }

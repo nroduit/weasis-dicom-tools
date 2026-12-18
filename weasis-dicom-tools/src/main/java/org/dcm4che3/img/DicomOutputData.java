@@ -77,7 +77,13 @@ public class DicomOutputData {
     this.images = new ArrayList<>(images);
     this.desc = desc;
     int type = CvType.depth(getFirstImage().get().type());
-    this.tsuid = adaptSuitableSyntax(desc.getBitsStored(), type, tsuid);
+    String suitable = adaptSuitableSyntax(desc.getBitsStored(), type, tsuid);
+    if (UID.JPEGLSNearLossless.equals(suitable) && isSigned(type, desc)) {
+      // The JPEG-LS encoder codes signed data without loss (dcm4che issue 656), so the file must
+      // declare the lossless syntax and no lossy compression
+      suitable = UID.JPEGLSLossless;
+    }
+    this.tsuid = suitable;
 
     validateTransferSyntax();
   }
@@ -365,10 +371,14 @@ public class DicomOutputData {
     int elemSize = (int) img.elemSize1();
     int channels = CvType.channels(cvType);
     int depth = CvType.depth(cvType);
-    boolean signed = depth != CvType.CV_8U && (depth != CvType.CV_16U || desc.isSigned());
+    boolean signed = isSigned(depth, desc);
     int bitAllocated = elemSize * 8;
     int bitCompressed = Math.min(desc.getBitsCompressed(), bitAllocated);
     return new ImageCharacteristics(channels, signed, bitAllocated, bitCompressed, depth);
+  }
+
+  private static boolean isSigned(int depth, ImageDescriptor desc) {
+    return depth != CvType.CV_8U && (depth != CvType.CV_16U || desc.isSigned());
   }
 
   private CompressionSettings determineCompressionSettings(
@@ -483,10 +493,30 @@ public class DicomOutputData {
     data.setInt(Tag.PixelRepresentation, VR.US, characteristics.signed() ? 1 : 0);
 
     setPhotometricInterpretation(data, img, desc);
+    if (img.channels() > 1 && isIjgLossySyntax(tsuid)) {
+      // PS3.5 8.2.1: the IJG encoder converts color to YCbCr without subsampling
+      data.setString(
+          Tag.PhotometricInterpretation, VR.CS, PhotometricInterpretation.YBR_FULL.toString());
+    }
+  }
+
+  private static boolean isIjgLossySyntax(String uid) {
+    return switch (uid) {
+      case UID.JPEGBaseline8Bit,
+          UID.JPEGExtended12Bit,
+          UID.JPEGSpectralSelectionNonHierarchical68,
+          UID.JPEGFullProgressionNonHierarchical1012 ->
+          true;
+      default -> false;
+    };
   }
 
   /** Adapts transfer syntax to be suitable for image characteristics. */
   public static String adaptSuitableSyntax(int bitStored, int type, String dstTsuid) {
+    if (bitStored <= 1 && !isNativeSyntax(dstTsuid)) {
+      // PS3.5 8.1.1: 1-bit pixel data is only bit-packed in a native syntax
+      return UID.ExplicitVRLittleEndian;
+    }
     return switch (dstTsuid) {
       case UID.ImplicitVRLittleEndian, UID.ExplicitVRLittleEndian -> UID.ExplicitVRLittleEndian;
       case UID.JPEGBaseline8Bit -> adaptJpegBaseline(type);
@@ -504,11 +534,16 @@ public class DicomOutputData {
           UID.HTJ2KLosslessRPCL,
           UID.HTJ2K ->
           type <= CvType.CV_16S ? dstTsuid : UID.ExplicitVRLittleEndian;
-      case UID.JPEGXLLossless -> type <= CvType.CV_32F ? dstTsuid : UID.ExplicitVRLittleEndian;
-      case UID.JPEGXLJPEGRecompression, UID.JPEGXL ->
+      // The JPEG XL encoder codes integers up to 16 bits
+      case UID.JPEGXLLossless -> type <= CvType.CV_16S ? dstTsuid : UID.ExplicitVRLittleEndian;
+      // JPEG Recompression needs the reconstruction data of a JPEG stream, which an encoder of
+      // pixels cannot give: such pixels are coded without loss
+      case UID.JPEGXLJPEGRecompression ->
+          type <= CvType.CV_16S ? UID.JPEGXLLossless : UID.ExplicitVRLittleEndian;
+      case UID.JPEGXL ->
           type <= CvType.CV_8S
               ? dstTsuid
-              : type <= CvType.CV_32F ? UID.JPEGXLLossless : UID.ExplicitVRLittleEndian;
+              : type <= CvType.CV_16S ? UID.JPEGXLLossless : UID.ExplicitVRLittleEndian;
       default -> dstTsuid;
     };
   }

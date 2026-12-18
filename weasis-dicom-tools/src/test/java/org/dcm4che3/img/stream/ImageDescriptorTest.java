@@ -465,7 +465,8 @@ class ImageDescriptorTest {
       "16, 20, 25, 16, 15", // BitsStored > BitsAllocated, HighBit > BitsStored
       "8, 12, 15, 8, 7", // BitsStored > BitsAllocated, HighBit > BitsStored
       "32, 24, 20, 24, 20", // Valid case within bounds
-      "16, 16, 16, 16, 15" // HighBit = BitsStored (should be clamped)
+      "16, 16, 16, 16, 15", // HighBit = BitsStored (should be clamped)
+      "16, 12, 14, 12, 14" // HighBit above BitsStored - 1 in native data (PS3.5 8.1.1)
     })
     void should_validate_bits_relationship(
         int bitsAllocated,

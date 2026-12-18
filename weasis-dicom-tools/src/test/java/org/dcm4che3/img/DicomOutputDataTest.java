@@ -217,7 +217,9 @@ class DicomOutputDataTest {
       "8, CV_8U, " + UID.JPEGBaseline8Bit + ", " + UID.JPEGBaseline8Bit,
       "12, CV_16U, " + UID.JPEGBaseline8Bit + ", " + UID.JPEGLosslessSV1,
       "16, CV_16S, " + UID.JPEGBaseline8Bit + ", " + UID.JPEGLosslessSV1,
-      "32, CV_32F, " + UID.JPEGBaseline8Bit + ", " + UID.ExplicitVRLittleEndian
+      "32, CV_32F, " + UID.JPEGBaseline8Bit + ", " + UID.ExplicitVRLittleEndian,
+      "16, CV_16S, " + UID.JPEGLSNearLossless + ", " + UID.JPEGLSLossless,
+      "12, CV_16U, " + UID.JPEGLSNearLossless + ", " + UID.JPEGLSNearLossless
     })
     void should_adapt_transfer_syntax_based_on_image_type(
         int bitsStored, String cvTypeStr, String requestedSyntax, String expectedSyntax)
@@ -261,6 +263,17 @@ class DicomOutputDataTest {
 
     private boolean isSigned(int cvType) {
       return CvType.depth(cvType) == CvType.CV_16S;
+    }
+
+    @Test
+    void should_write_signed_jpeg_ls_near_lossless_as_lossless() throws IOException {
+      // The encoder codes signed data without loss (dcm4che issue 656)
+      var image = createTestImage(64, 64, CvType.CV_16UC1, 1000.0);
+      var desc = createTestDescriptor(16, 16, true);
+
+      var outputData = new DicomOutputData(image, desc, UID.JPEGLSNearLossless);
+
+      assertEquals(UID.JPEGLSLossless, outputData.getTsuid());
     }
 
     @Test
@@ -412,6 +425,21 @@ class DicomOutputDataTest {
         int bitsStored,
         boolean signed,
         int expectedChannels) {}
+
+    @Test
+    void should_declare_ybr_full_for_a_lossy_jpeg_of_a_color_image() throws IOException {
+      var image = createTestImage(16, 16, CvType.CV_8UC3, 128.0);
+      var desc = createTestDescriptor(8, 8, false);
+      var data = new Attributes();
+      var outputData = new DicomOutputData(image, desc, UID.JPEGBaseline8Bit);
+
+      outputData.adaptTagsToCompressedImage(
+          data, image, desc, DicomJpegWriteParam.buildDicomImageWriteParam(UID.JPEGBaseline8Bit));
+
+      assertEquals(
+          PhotometricInterpretation.YBR_FULL.toString(),
+          data.getString(Tag.PhotometricInterpretation));
+    }
 
     @Test
     void should_set_rgb_photometric_interpretation_for_multi_channel_images() {
@@ -583,7 +611,15 @@ class DicomOutputDataTest {
       "8, CV_8U, " + UID.JPEGBaseline8Bit + ", " + UID.JPEGBaseline8Bit,
       "12, CV_16S, " + UID.JPEGBaseline8Bit + ", " + UID.JPEGLosslessSV1,
       "32, CV_32F, " + UID.JPEGBaseline8Bit + ", " + UID.ExplicitVRLittleEndian,
-      "8, CV_8U, " + UID.ImplicitVRLittleEndian + ", " + UID.ExplicitVRLittleEndian
+      "8, CV_8U, " + UID.ImplicitVRLittleEndian + ", " + UID.ExplicitVRLittleEndian,
+      "1, CV_8U, " + UID.JPEG2000Lossless + ", " + UID.ExplicitVRLittleEndian,
+      "1, CV_8U, " + UID.RLELossless + ", " + UID.ExplicitVRLittleEndian,
+      "16, CV_16U, " + UID.JPEGXLLossless + ", " + UID.JPEGXLLossless,
+      "32, CV_32S, " + UID.JPEGXLLossless + ", " + UID.ExplicitVRLittleEndian,
+      "32, CV_32F, " + UID.JPEGXLLossless + ", " + UID.ExplicitVRLittleEndian,
+      "8, CV_8U, " + UID.JPEGXLJPEGRecompression + ", " + UID.JPEGXLLossless,
+      "8, CV_8U, " + UID.JPEGXL + ", " + UID.JPEGXL,
+      "32, CV_32S, " + UID.JPEGXL + ", " + UID.ExplicitVRLittleEndian
     })
     void should_adapt_suitable_syntax_based_on_characteristics(
         int bitStored, String cvTypeStr, String requestedSyntax, String expectedSyntax) {
@@ -597,7 +633,9 @@ class DicomOutputDataTest {
     private int getCvTypeValue(String cvTypeStr) {
       return switch (cvTypeStr) {
         case "CV_8U" -> CvType.CV_8U;
+        case "CV_16U" -> CvType.CV_16U;
         case "CV_16S" -> CvType.CV_16S;
+        case "CV_32S" -> CvType.CV_32S;
         case "CV_32F" -> CvType.CV_32F;
         default -> throw new IllegalArgumentException("Unknown type: " + cvTypeStr);
       };

@@ -182,7 +182,8 @@ public final class ImageDescriptor {
     var maxBitsAllocated = Math.max(dcm.getInt(Tag.BitsAllocated, 8), 1);
     var bitsStoredValue =
         Math.min(Math.max(dcm.getInt(Tag.BitsStored, maxBitsAllocated), 1), maxBitsAllocated);
-    var highBitValue = Math.min(dcm.getInt(Tag.HighBit, bitsStoredValue - 1), bitsStoredValue - 1);
+    // PS3.5 8.1.1: High Bit may be above Bits Stored - 1 in native data (retired since 2004)
+    var highBitValue = Math.min(dcm.getInt(Tag.HighBit, bitsStoredValue - 1), maxBitsAllocated - 1);
     var finalBitsCompressed =
         bitsCompressed > 0 ? Math.min(bitsCompressed, maxBitsAllocated) : bitsStoredValue;
     var pixelRepValue = dcm.getInt(Tag.PixelRepresentation, 0);

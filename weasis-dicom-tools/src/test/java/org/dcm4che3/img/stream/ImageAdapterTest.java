@@ -33,6 +33,7 @@ import org.dcm4che3.data.VR;
 import org.dcm4che3.img.DicomJpegWriteParam;
 import org.dcm4che3.img.op.MaskArea;
 import org.dcm4che3.img.stream.ImageAdapter.AdaptTransferSyntax;
+import org.dcm4che3.io.DicomInputStream;
 import org.dcm4che3.net.DataWriter;
 import org.dcm4che3.net.PDVOutputStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -231,6 +232,46 @@ class ImageAdapterTest {
           UID.ImplicitVRLittleEndian,
           syntax.getSuitable(),
           "Should use ImplicitVRLittleEndian for metadata-only files");
+    }
+
+    @Test
+    void should_keep_float_pixel_data_under_a_native_syntax() throws IOException {
+      // The pixels of Float Pixel Data are not transcoded: a compressed syntax would declare a
+      // compression they do not have
+      var attributes = createBasicAttributes();
+      attributes.setInt(Tag.BitsAllocated, VR.US, 32);
+      attributes.remove(Tag.BitsStored);
+      attributes.remove(Tag.HighBit);
+      attributes.remove(Tag.PixelRepresentation);
+      attributes.setInt(Tag.Rows, VR.US, 2);
+      attributes.setInt(Tag.Columns, VR.US, 2);
+      attributes.setFloat(Tag.FloatPixelData, VR.OF, 0.5f, -1.5f, 2f, 3.25f);
+      var syntax = new AdaptTransferSyntax(UID.ExplicitVRLittleEndian, UID.JPEG2000Lossless);
+      var context = new AttributeEditorContext(syntax.getOriginal(), null, null);
+
+      var desc = ImageAdapter.imageTranscode(attributes, syntax, context);
+      boolean result = ImageAdapter.writeDicomFile(attributes, syntax, null, desc, outputFile);
+
+      assertTrue(result);
+      assertEquals(UID.ExplicitVRLittleEndian, syntax.getSuitable());
+      try (var dis = new DicomInputStream(outputFile.toFile())) {
+        assertEquals(
+            UID.ExplicitVRLittleEndian,
+            dis.readFileMetaInformation().getString(Tag.TransferSyntaxUID));
+      }
+    }
+
+    @Test
+    void should_keep_the_syntax_of_compressed_pixel_data_that_is_not_transcoded() {
+      var attributes = createBasicAttributes();
+      Fragments fragments = attributes.newFragments(Tag.PixelData, VR.OB, 2);
+      fragments.add(new byte[0]);
+      fragments.add(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
+      var syntax = new AdaptTransferSyntax(UID.MPEG2MPML, UID.JPEG2000Lossless);
+
+      ImageAdapter.writeDicomFile(attributes, syntax, null, null, outputFile);
+
+      assertEquals(UID.MPEG2MPML, syntax.getSuitable());
     }
 
     @Test

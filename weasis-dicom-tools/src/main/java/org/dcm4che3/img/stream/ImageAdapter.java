@@ -186,6 +186,13 @@ public final class ImageAdapter {
     if (UID.ImplicitVRLittleEndian.equals(syntax.suitable)
         || UID.ExplicitVRBigEndian.equals(syntax.suitable)) {
       syntax.suitable = UID.ImplicitVRLittleEndian;
+    } else if (!DicomUtils.isNative(syntax.suitable)) {
+      // The data set is written as it is (no pixel data, Float Pixel Data, or a syntax that cannot
+      // be transcoded): a compressed syntax would declare pixel data that is not compressed so
+      syntax.suitable =
+          DicomUtils.isNative(syntax.original) ? UID.ExplicitVRLittleEndian : syntax.original;
+      LOGGER.warn(
+          "Transcoding into {} not possible, using {} instead", syntax.requested, syntax.suitable);
     }
   }
 

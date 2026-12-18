@@ -14,6 +14,7 @@ import java.awt.image.Raster;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.channels.SeekableByteChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,6 +92,9 @@ public class DicomImageReader extends ImageReader {
 
   private static final Logger LOG = LoggerFactory.getLogger(DicomImageReader.class);
 
+  /** The bytes read to find the color space in a JPEG header, ICC profile included. */
+  private static final int MAX_JPEG_HEADER_LENGTH = 256 * 1024;
+
   /** DICOM tags that should be treated as bulk data (not loaded into memory) */
   public static final Set<Integer> BULK_TAGS =
       Set.of(
@@ -118,6 +122,7 @@ public class DicomImageReader extends ImageReader {
   public static final BulkDataDescriptor BULK_DATA_DESCRIPTOR = DicomImageReader::shouldBeBulkData;
 
   private final List<Integer> fragmentsPositions = new ArrayList<>();
+  private byte[] inflatedPixelData;
 
   private BytesWithImageDescriptor bdis;
   private DicomFileInputStream dis;
@@ -455,7 +460,8 @@ public class DicomImageReader extends ImageReader {
       throw new IOException(
           "Cannot decode the pixel data of frame %d (%s)".formatted(frameIndex, tsuid));
     }
-    return applyReleaseImageAfterProcessing(imageCV, param);
+    return applyReleaseImageAfterProcessing(
+        StoredValues.normalize(imageCV, desc, isRawData), param);
   }
 
   /** Container for pixel data information extracted from DICOM attributes. */
@@ -516,12 +522,9 @@ public class DicomImageReader extends ImageReader {
       return null;
     }
 
-    frameIndex = Math.min(frameIndex, segmentedStream.getSegmentCount() - 1);
-
     String tsuid = dis.getMetadata().getTransferSyntaxUID();
     int dcmFlags =
-        buildDecodingFlags(
-            tsuid, getImageDescriptor(), pixelInfo, segmentedStream, frameIndex, param);
+        buildDecodingFlags(tsuid, getImageDescriptor(), pixelInfo, segmentedStream, param);
 
     var positions = createMatOfDouble(segmentedStream.segmentPositions());
     var lengths = createMatOfDouble(segmentedStream.segmentLengths());
@@ -549,7 +552,8 @@ public class DicomImageReader extends ImageReader {
           "Cannot read the pixel data of frame %d in %s"
               .formatted(frameIndex, segmentedStream.path()));
     }
-    return applyReleaseImageAfterProcessing(imageCV, param);
+    return applyReleaseImageAfterProcessing(
+        StoredValues.normalize(imageCV, getImageDescriptor(), isRawData), param);
   }
 
   private ImageCV readRawImageData(
@@ -580,7 +584,7 @@ public class DicomImageReader extends ImageReader {
     if (UID.DeflatedExplicitVRLittleEndian.equals(tsuid) && pixelInfo.bulkData != null) {
       return ImageCV.fromMat(
           Imgcodecs.dicomRawMatRead(
-              geBufferData(pixelInfo.bulkData),
+              frameBuffer(pixelInfo.bulkData, segmentedStream),
               dicomParams,
               desc.getPhotometricInterpretation().name()));
     }
@@ -593,19 +597,34 @@ public class DicomImageReader extends ImageReader {
             desc.getPhotometricInterpretation().name()));
   }
 
-  private static Mat geBufferData(BulkData bulkData) throws IOException {
-    int length = bulkData.length();
-    byte[] b;
-    try (BufferedInputStream input = new BufferedInputStream(bulkData.openStream())) {
-      b = input.readNBytes(length);
+  /**
+   * Gives the bytes of one frame of deflated pixel data: the data set is inflated as a whole, so
+   * the frame is taken at its offset in the inflated pixel data, read once for all the frames.
+   */
+  private Mat frameBuffer(BulkData bulkData, ExtendSegmentedInputImageStream segmentedStream)
+      throws IOException {
+    if (inflatedPixelData == null) {
+      int length = bulkData.length();
+      byte[] b;
+      try (BufferedInputStream input = new BufferedInputStream(bulkData.openStream())) {
+        b = input.readNBytes(length);
+      }
+      if (b.length != length) {
+        // A partial buffer would be decoded as an image with missing rows
+        throw new IOException(
+            "Pixel data truncated: %d bytes read, %d expected".formatted(b.length, length));
+      }
+      inflatedPixelData = b;
     }
-    if (b.length != length) {
-      // A partial buffer would be decoded as an image with missing rows
+    long start = segmentedStream.segmentPositions()[0] - bulkData.offset();
+    int length = segmentedStream.segmentLengths()[0];
+    if (start < 0 || start + length > inflatedPixelData.length) {
       throw new IOException(
-          "Pixel data truncated: %d bytes read, %d expected".formatted(b.length, length));
+          "Pixel data truncated: frame at %d of %d bytes, %d available"
+              .formatted(start, length, inflatedPixelData.length));
     }
     Mat buf = new Mat(1, length, CvType.CV_8UC1);
-    buf.put(0, 0, b);
+    buf.put(0, 0, inflatedPixelData, (int) start, length);
     return buf;
   }
 
@@ -628,21 +647,16 @@ public class DicomImageReader extends ImageReader {
       ImageDescriptor desc,
       PixelDataInfo pixelInfo,
       ExtendSegmentedInputImageStream segmentedStream,
-      int frameIndex,
       DicomImageReadParam param) {
     TransferSyntaxType type = TransferSyntaxType.forUID(tsuid);
     PhotometricInterpretation pmi = desc.getPhotometricInterpretation();
-
-    int dcmFlags =
-        (type.canEncodeSigned() && desc.isSigned())
-            ? Imgcodecs.DICOM_FLAG_SIGNED
-            : Imgcodecs.DICOM_FLAG_UNSIGNED;
 
     boolean rawData =
         pixelInfo.fragments == null
             || type == TransferSyntaxType.NATIVE
             || type == TransferSyntaxType.RLE;
-    if (!rawData && shouldConvertYbr2Rgb(pmi, tsuid, segmentedStream, frameIndex, param)) {
+    int dcmFlags = signedFlag(type, desc, rawData);
+    if (!rawData && shouldConvertYbr2Rgb(pmi, tsuid, segmentedStream, param)) {
       dcmFlags |= Imgcodecs.DICOM_FLAG_YBR;
       if (type == TransferSyntaxType.JPEG_LS) {
         dcmFlags |= Imgcodecs.DICOM_FLAG_FORCE_RGB_CONVERSION;
@@ -654,6 +668,14 @@ public class DicomImageReader extends ImageReader {
     if (UID.RLELossless.equals(tsuid)) dcmFlags |= Imgcodecs.DICOM_FLAG_RLE;
 
     return dcmFlags;
+  }
+
+  private static int signedFlag(TransferSyntaxType type, ImageDescriptor desc, boolean rawData) {
+    boolean signed =
+        type.canEncodeSigned()
+            && desc.isSigned()
+            && !(rawData && StoredValues.needsUnsignedDecoding(desc));
+    return signed ? Imgcodecs.DICOM_FLAG_SIGNED : Imgcodecs.DICOM_FLAG_UNSIGNED;
   }
 
   private ImageCV readRawBytesData(Mat buffer, int dcmFlags, ImageDescriptor desc) {
@@ -685,11 +707,8 @@ public class DicomImageReader extends ImageReader {
       String tsuid, ImageDescriptor desc, int frameIndex, DicomImageReadParam param) {
     TransferSyntaxType type = TransferSyntaxType.forUID(tsuid);
     PhotometricInterpretation pmi = desc.getPhotometricInterpretation();
-    int dcmFlags =
-        (type.canEncodeSigned() && desc.isSigned())
-            ? Imgcodecs.DICOM_FLAG_SIGNED
-            : Imgcodecs.DICOM_FLAG_UNSIGNED;
     boolean rawData = type == TransferSyntaxType.NATIVE || type == TransferSyntaxType.RLE;
+    int dcmFlags = signedFlag(type, desc, rawData);
     if (!rawData && shouldConvertYbr2Rgb(pmi, tsuid, frameIndex, param)) {
       dcmFlags |= Imgcodecs.DICOM_FLAG_YBR;
       if (type == TransferSyntaxType.JPEG_LS) {
@@ -707,20 +726,42 @@ public class DicomImageReader extends ImageReader {
       PhotometricInterpretation pmi,
       String tsuid,
       ExtendSegmentedInputImageStream segmentedStream,
-      int frameIndex,
       DicomImageReadParam param) {
     BooleanSupplier isYbrModel =
         () -> {
-          try (SeekableByteChannel channel =
-              Files.newByteChannel(dis.getPath(), StandardOpenOption.READ)) {
-            channel.position(segmentedStream.segmentPositions()[frameIndex]);
+          try (var channel = new SeekableInMemoryByteChannel(readFrameStart(segmentedStream))) {
             return isYbrModel(channel, pmi, param);
           } catch (IOException e) {
             LOG.error("Cannot read JPEG header", e);
-            return false;
+            return pmi != PhotometricInterpretation.RGB;
           }
         };
     return shouldConvertYbr2Rgb(pmi, tsuid, isYbrModel);
+  }
+
+  /**
+   * Reads the start of a frame, joining its fragments: the JPEG header of a frame split over
+   * several fragments can span more than the first one.
+   */
+  private byte[] readFrameStart(ExtendSegmentedInputImageStream segmentedStream)
+      throws IOException {
+    long[] positions = segmentedStream.segmentPositions();
+    int[] lengths = segmentedStream.segmentLengths();
+    long total = Arrays.stream(lengths).asLongStream().sum();
+    ByteBuffer buffer = ByteBuffer.allocate((int) Math.min(total, MAX_JPEG_HEADER_LENGTH));
+    try (SeekableByteChannel channel =
+        Files.newByteChannel(dis.getPath(), StandardOpenOption.READ)) {
+      for (int i = 0; i < positions.length && buffer.hasRemaining(); i++) {
+        channel.position(positions[i]);
+        int end = Math.min(buffer.capacity(), buffer.position() + lengths[i]);
+        buffer.limit(end);
+        while (buffer.hasRemaining() && channel.read(buffer) > 0) {
+          // read the segment
+        }
+        buffer.limit(buffer.capacity());
+      }
+    }
+    return Arrays.copyOf(buffer.array(), buffer.position());
   }
 
   private boolean shouldConvertYbr2Rgb(
@@ -731,7 +772,7 @@ public class DicomImageReader extends ImageReader {
             return isYbrModel(channel, pmi, param);
           } catch (Exception e) {
             LOG.error("Cannot read JPEG header", e);
-            return false;
+            return pmi != PhotometricInterpretation.RGB;
           }
         };
     return shouldConvertYbr2Rgb(pmi, tsuid, isYbrModel);
@@ -748,16 +789,20 @@ public class DicomImageReader extends ImageReader {
       LOG.warn("Cannot parse JPEG type", e);
     }
 
+    boolean ybrHeader = pmi != PhotometricInterpretation.RGB;
     if (tsuid != null && !TransferSyntaxType.isLossyCompression(tsuid)) {
-      return false;
+      return ybrHeader;
+    }
+    boolean rgbStream = "RGB".equals(parser.getParams().colorPhotometricInterpretation());
+    if (ybrHeader) {
+      // PS3.5 8.2.1 requires the YBR samples the header declares; a stream marked as RGB (Adobe
+      // APP14 transform 0, or components R G B) holds RGB samples that must not be converted again
+      return !rgbStream;
     }
     boolean keepRgbForLossyJpeg =
         param != null && param.getKeepRgbForLossyJpeg().orElse(Boolean.FALSE);
-    if (pmi == PhotometricInterpretation.RGB && !keepRgbForLossyJpeg) {
-      // Force YBR color model for JPEG Baseline when RGB has JFIF header or incorrect components
-      return !"RGB".equals(parser.getParams().colorPhotometricInterpretation());
-    }
-    return false;
+    // Force YBR color model for JPEG Baseline when RGB has JFIF header or incorrect components
+    return !keepRgbForLossyJpeg && !rgbStream;
   }
 
   private static boolean shouldConvertYbr2Rgb(
@@ -771,7 +816,7 @@ public class DicomImageReader extends ImageReader {
                 UID.JPEGExtended12Bit,
                 UID.JPEGSpectralSelectionNonHierarchical68,
                 UID.JPEGFullProgressionNonHierarchical1012 ->
-                pmi != PhotometricInterpretation.RGB || isYbrModel.getAsBoolean();
+                isYbrModel.getAsBoolean();
             default -> pmi.name().startsWith("YBR");
           };
     };
@@ -851,7 +896,7 @@ public class DicomImageReader extends ImageReader {
   private ExtendSegmentedInputImageStream buildPerFrameFragmentStream(
       int frameIndex, Fragments fragments, int frameCount, int fragmentCount) throws IOException {
     if (fragmentsPositions.isEmpty()) {
-      identifyFrameFragments(fragments, fragmentCount);
+      identifyFrameFragments(fragments, fragmentCount, frameCount);
     }
 
     if (fragmentsPositions.size() != frameCount) {
@@ -878,20 +923,107 @@ public class DicomImageReader extends ImageReader {
         dis.getPath(), offsets, lengths, getImageDescriptor());
   }
 
-  private void identifyFrameFragments(Fragments fragments, int fragmentCount) throws IOException {
+  /**
+   * Finds the first fragment of each frame: from the Basic Offset Table (PS3.5 A.4), otherwise from
+   * the start marker of each fragment. The Extended Offset Table is not read: it is only allowed
+   * with one fragment per frame.
+   */
+  private void identifyFrameFragments(Fragments fragments, int fragmentCount, int frameCount)
+      throws IOException {
     Path path = dis.getPath();
     try (SeekableByteChannel channel = Files.newByteChannel(path, StandardOpenOption.READ)) {
-      for (int i = 1; i < fragmentCount; i++) {
-        BulkData bulkData = (BulkData) fragments.get(i);
-        channel.position(bulkData.offset());
-        try {
-          new JPEGParser(channel);
-          fragmentsPositions.add(i);
-        } catch (Exception e) {
-          // Not a JPEG stream - skip
+      List<Integer> starts =
+          framesFromOffsets(fragments, readBasicOffsetTable(channel, fragments.get(0), frameCount));
+      if (starts.isEmpty()) {
+        for (int i = 1; i < fragmentCount; i++) {
+          if (isFrameStart(channel, (BulkData) fragments.get(i))) {
+            starts.add(i);
+          }
         }
       }
+      fragmentsPositions.addAll(starts);
     }
+  }
+
+  /** Reads a Basic Offset Table of {@code frameCount} values, or null when it has another size. */
+  private static long[] readBasicOffsetTable(
+      SeekableByteChannel channel, Object value, int frameCount) throws IOException {
+    int length = 4 * frameCount;
+    ByteBuffer buffer;
+    if (value instanceof byte[] b && b.length == length) {
+      buffer = ByteBuffer.wrap(b);
+    } else if (value instanceof BulkData bulk && bulk.length() == length) {
+      buffer = ByteBuffer.allocate(length);
+      channel.position(bulk.offset());
+      while (buffer.hasRemaining() && channel.read(buffer) > 0) {
+        // read the whole table
+      }
+      buffer.flip();
+    } else {
+      return null;
+    }
+    if (buffer.remaining() != length) {
+      return null;
+    }
+    buffer.order(ByteOrder.LITTLE_ENDIAN);
+    long[] offsets = new long[frameCount];
+    for (int i = 0; i < frameCount; i++) {
+      offsets[i] = Integer.toUnsignedLong(buffer.getInt());
+    }
+    return offsets;
+  }
+
+  /**
+   * Maps the offsets of an offset table, counted from the first byte of the first fragment item, to
+   * fragment indexes; empty when an offset is not the start of a fragment item.
+   */
+  private static List<Integer> framesFromOffsets(Fragments fragments, long[] offsets) {
+    List<Integer> starts = new ArrayList<>();
+    if (offsets == null) {
+      return starts;
+    }
+    long first = ((BulkData) fragments.get(1)).offset();
+    int fragment = 1;
+    for (long offset : offsets) {
+      while (fragment < fragments.size()
+          && ((BulkData) fragments.get(fragment)).offset() - first < offset) {
+        fragment++;
+      }
+      if (fragment == fragments.size()
+          || ((BulkData) fragments.get(fragment)).offset() - first != offset) {
+        return new ArrayList<>();
+      }
+      starts.add(fragment++);
+    }
+    return starts;
+  }
+
+  /** Tells whether a fragment starts a JPEG, JPEG-LS, JPEG 2000 or JPEG XL stream. */
+  private static boolean isFrameStart(SeekableByteChannel channel, BulkData bulk)
+      throws IOException {
+    ByteBuffer head = ByteBuffer.allocate(Math.min(12, Math.max(bulk.length(), 0)));
+    channel.position(bulk.offset());
+    while (head.hasRemaining() && channel.read(head) > 0) {
+      // read the signature
+    }
+    byte[] b = Arrays.copyOf(head.array(), head.position());
+    return startsWith(b, 0xFF, 0xD8, 0xFF) // JPEG and JPEG-LS SOI
+        || startsWith(b, 0xFF, 0x4F, 0xFF, 0x51) // JPEG 2000 codestream SOC SIZ
+        || startsWith(b, 0xFF, 0x0A) // JPEG XL codestream
+        || startsWith(b, 0, 0, 0, 0x0C, 0x6A, 0x50, 0x20, 0x20) // JP2 signature box
+        || startsWith(b, 0, 0, 0, 0x0C, 0x4A, 0x58, 0x4C, 0x20); // JPEG XL container
+  }
+
+  private static boolean startsWith(byte[] bytes, int... signature) {
+    if (bytes.length < signature.length) {
+      return false;
+    }
+    for (int i = 0; i < signature.length; i++) {
+      if ((bytes[i] & 0xFF) != signature[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   protected DicomImageReadParam ensureDicomParam(ImageReadParam param) {
@@ -906,6 +1038,7 @@ public class DicomImageReader extends ImageReader {
     dis = null;
     bdis = null;
     fragmentsPositions.clear();
+    inflatedPixelData = null;
   }
 
   private void checkFrameIndex(int frameIndex) {

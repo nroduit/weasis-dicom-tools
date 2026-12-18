@@ -13,14 +13,13 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.text.MessageFormat;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
-import java.util.Properties;
 import org.dcm4che3.net.QueryOption;
 import org.dcm4che3.net.Status;
-import org.dcm4che3.tool.common.CLIUtils;
 import org.dcm4che3.tool.getscu.GetSCU;
 import org.dcm4che3.tool.getscu.GetSCU.InformationModel;
-import org.dcm4che3.util.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.weasis.core.util.StreamUtil;
@@ -45,7 +44,6 @@ import org.weasis.dicom.util.ServiceUtil;
 public final class CGet {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(CGet.class);
-  private static final String DEFAULT_STORE_TCS_PROPERTIES = "store-tcs.properties";
 
   private CGet() {}
 
@@ -112,12 +110,45 @@ public final class CGet {
       Path outputDir,
       URL sopClassURL,
       DicomParam... keys) {
+    return process(params, callingNode, calledNode, progress, outputDir, sopClassURL, null, keys);
+  }
+
+  /**
+   * Performs a DICOM C-GET operation offering the storage presentation contexts of the objects to
+   * retrieve.
+   *
+   * <p>When the SOP classes of the objects are known, each of them is offered with one presentation
+   * context for each transfer syntax (see {@link StorageOffer#forSopClasses(Collection, List)}), so
+   * the SCP can send the objects as they are stored; the static list only fills the contexts they
+   * leave. Otherwise the static list applies alone.
+   *
+   * @param params the advanced parameters (may be null for defaults)
+   * @param callingNode the calling DICOM node configuration
+   * @param calledNode the called DICOM node configuration
+   * @param progress the progress handler for monitoring operation status
+   * @param outputDir the directory where retrieved DICOM files will be stored
+   * @param sopClassURL optional URL to custom SOP class configuration, the static list
+   * @param sopClassUIDs the storage SOP classes of the objects to retrieve, null or empty when they
+   *     are not known
+   * @param keys the query parameters and return keys
+   * @return the DICOM state containing response status and progress information
+   * @throws IllegalArgumentException if any required parameter is null
+   */
+  public static DicomState process(
+      AdvancedParams params,
+      DicomNode callingNode,
+      DicomNode calledNode,
+      DicomProgress progress,
+      Path outputDir,
+      URL sopClassURL,
+      Collection<String> sopClassUIDs,
+      DicomParam... keys) {
     validateRequiredParameters(callingNode, calledNode, outputDir);
     var options = Objects.requireNonNullElse(params, new AdvancedParams());
 
     try {
       return executeGetOperation(
-          options, callingNode, calledNode, progress, outputDir, sopClassURL, keys);
+          options, callingNode, calledNode, progress, outputDir, sopClassURL, sopClassUIDs, keys);
     } catch (Exception e) {
       LOGGER.error("DICOM C-GET operation failed", e);
       return createErrorState(e);
@@ -138,6 +169,7 @@ public final class CGet {
       DicomProgress progress,
       Path outputDir,
       URL sopClassURL,
+      Collection<String> sopClassUIDs,
       DicomParam... keys)
       throws Exception {
 
@@ -145,7 +177,8 @@ public final class CGet {
     var service = new DeviceOpService(getSCU.getDevice());
 
     try {
-      configureGetSCU(getSCU, options, callingNode, calledNode, outputDir, sopClassURL);
+      configureGetSCU(
+          getSCU, options, callingNode, calledNode, outputDir, sopClassURL, sopClassUIDs);
       addQueryKeys(getSCU, keys);
 
       service.start();
@@ -163,7 +196,8 @@ public final class CGet {
       DicomNode callingNode,
       DicomNode calledNode,
       Path outputDir,
-      URL sopClassURL)
+      URL sopClassURL,
+      Collection<String> sopClassUIDs)
       throws IOException {
 
     var remote = getSCU.getRemoteConnection();
@@ -185,7 +219,7 @@ public final class CGet {
         options.getTsuidOrder(),
         options.getQueryOptions().contains(QueryOption.RELATIONAL));
 
-    configureRelatedSOPClass(getSCU, sopClassURL);
+    configureStorageOffer(getSCU, sopClassURL, sopClassUIDs);
   }
 
   private static void addQueryKeys(GetSCU getSCU, DicomParam... keys) {
@@ -245,35 +279,21 @@ public final class CGet {
         e);
   }
 
-  private static void configureRelatedSOPClass(GetSCU getSCU, URL url) throws IOException {
-    var properties = new Properties();
+  private static void configureStorageOffer(
+      GetSCU getSCU, URL url, Collection<String> sopClassUIDs) {
+    List<StorageOffer.Context> contexts;
     try {
-      if (url == null) {
-        try (var inputStream =
-            getSCU.getClass().getResourceAsStream(DEFAULT_STORE_TCS_PROPERTIES)) {
-          if (inputStream != null) {
-            properties.load(inputStream);
-          }
-        }
-      } else {
-        try (var inputStream = url.openStream()) {
-          properties.load(inputStream);
-        }
-      }
-      for (var entry : properties.entrySet()) {
-        configureStorageSOPClass(getSCU, (String) entry.getKey(), (String) entry.getValue());
-      }
+      contexts = StorageOffer.load(url);
     } catch (Exception e) {
       LOGGER.error("Failed to read SOP class configuration", e);
+      contexts = List.of();
     }
-  }
-
-  private static void configureStorageSOPClass(GetSCU getSCU, String cuid, String tsuids) {
-    var transferSyntaxes = StringUtils.split(tsuids, ';');
-    for (int i = 0; i < transferSyntaxes.length; i++) {
-      transferSyntaxes[i] = CLIUtils.toUID(transferSyntaxes[i]);
+    if (sopClassUIDs != null && !sopClassUIDs.isEmpty()) {
+      contexts = StorageOffer.forSopClasses(sopClassUIDs, contexts);
     }
-    getSCU.addOfferedStorageSOPClass(CLIUtils.toUID(cuid), transferSyntaxes);
+    for (var context : contexts) {
+      getSCU.addOfferedStorageSOPClass(context.cuid(), context.transferSyntaxes());
+    }
   }
 
   private static InformationModel getInformationModel(AdvancedParams options) {

@@ -13,9 +13,7 @@ import java.io.IOException;
 import java.io.Serial;
 import java.security.GeneralSecurityException;
 import java.text.MessageFormat;
-import java.util.Map.Entry;
 import java.util.Objects;
-import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -47,9 +45,6 @@ import org.dcm4che3.net.pdu.RoleSelection;
 import org.dcm4che3.net.service.BasicCStoreSCP;
 import org.dcm4che3.net.service.DicomServiceException;
 import org.dcm4che3.net.service.DicomServiceRegistry;
-import org.dcm4che3.tool.common.CLIUtils;
-import org.dcm4che3.tool.getscu.GetSCU;
-import org.dcm4che3.util.StringUtils;
 import org.dcm4che3.util.TagUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -427,6 +422,10 @@ public class CGetForward implements AutoCloseable {
   }
 
   public void addOfferedStorageSOPClass(String cuid, String... tsuids) {
+    if (rq.getNumberOfPresentationContexts() >= StorageOffer.MAX_PRESENTATION_CONTEXTS) {
+      LOGGER.warn("No presentation context left to offer the storage SOP class {}", cuid);
+      return;
+    }
     if (!rq.containsPresentationContextFor(cuid)) {
       rq.addRoleSelection(new RoleSelection(cuid, false, true));
     }
@@ -747,23 +746,13 @@ public class CGetForward implements AutoCloseable {
   }
 
   private static void configureRelatedSOPClass(CGetForward getSCU) {
-    Properties p = new Properties();
     try {
-      p.load(GetSCU.class.getResourceAsStream("store-tcs.properties"));
-      for (Entry<Object, Object> entry : p.entrySet()) {
-        configureStorageSOPClass(getSCU, (String) entry.getKey(), (String) entry.getValue());
+      for (var context : StorageOffer.load(null)) {
+        getSCU.addOfferedStorageSOPClass(context.cuid(), context.transferSyntaxes());
       }
     } catch (Exception e) {
       LOGGER.error("Read sop classes", e);
     }
-  }
-
-  private static void configureStorageSOPClass(CGetForward getSCU, String cuid, String tsuids) {
-    String[] ts = StringUtils.split(tsuids, ';');
-    for (int i = 0; i < ts.length; i++) {
-      ts[i] = CLIUtils.toUID(ts[i]);
-    }
-    getSCU.addOfferedStorageSOPClass(CLIUtils.toUID(cuid), ts);
   }
 
   private static InformationModel getInformationModel(AdvancedParams options) {

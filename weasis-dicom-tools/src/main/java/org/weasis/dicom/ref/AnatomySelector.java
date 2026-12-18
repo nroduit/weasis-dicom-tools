@@ -86,7 +86,7 @@ public sealed interface AnatomySelector {
     if (colon > 0 && colon < text.length() - 1) {
       String designator = text.substring(0, colon).trim();
       String code = text.substring(colon + 1);
-      if (AnatomicBuilder.RETIRED_SNOMED_RT.equalsIgnoreCase(designator)) {
+      if (AnatomicBuilder.isRetiredSnomedDesignator(designator)) {
         return Optional.ofNullable(AnatomicBuilder.getBodyPartFromRetiredSrtCode(code))
             .map(p -> new Code(p.getCodingScheme(), p.getCodeValue()));
       }

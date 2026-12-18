@@ -21,7 +21,7 @@ The coded region is the value consumers work on; Body Part Examined (0018,0015) 
 `AnatomicRegion.read` takes the Anatomic Region Sequence first, then Body Part Examined through PS3.16 Table L-1:
 
 - several Body Part Examined terms may name one region (`THORAX` and `CHEST` are the chest);
-- retired SNOMED-RT identifiers (`SRT`, e.g. `T-28000`) of files coded before SNOMED CT concept ids are mapped to their region;
+- retired SNOMED-RT identifiers (e.g. `T-28000`) of files coded before SNOMED CT concept ids are mapped to their region, under the designator `SRT` or the older `SNM3` and `99SDM`;
 - a lower-case Body Part Examined value is accepted, a deviation from the CS value representation.
 
 `AnatomicRegion.write` writes the Anatomic Region Sequence and, when the region has a term, Body Part Examined; a `BodyPartTerm` is written as Body Part Examined only.
@@ -75,7 +75,7 @@ A bare word is a group first, then a term; the group contains the region the sam
 In an item, each criterion present must hold:
 
 - Modality equal to the image modality;
-- one Anatomic Region Sequence code selecting the image anatomy: the same code (retired `SRT` identifiers resolved), or the code of a region group area covering it — a protocol for the chest applies to a lung image, a leniency beyond exact Sequence Matching;
+- one Anatomic Region Sequence code selecting the image anatomy: the same code (retired identifiers resolved, under `SRT`, `SNM3` or `99SDM`), or the code of a region group area covering it — a protocol for the chest applies to a lung image, a leniency beyond exact Sequence Matching;
 - Laterality equal to the image laterality (Image Laterality, else Laterality); `U` applies to an image without laterality, an empty value to any image.
 
 The image anatomy comes from `AnatomicRegion.read`, so Body Part Examined is used when the image has no Anatomic Region Sequence.

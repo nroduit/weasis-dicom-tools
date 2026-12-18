@@ -686,6 +686,22 @@ class AnatomicRegionTest {
       assertNull(out.getSequence(Tag.AnatomicRegionSequence), "a term has no code to write");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"SNM3", "99SDM", "snm3"})
+    void reads_a_retired_code_under_an_older_snomed_designator(String designator) {
+      var dcm = new Attributes();
+      var item = new Attributes();
+      item.setString(Tag.CodeValue, VR.SH, "T-04000");
+      item.setString(Tag.CodingSchemeDesignator, VR.SH, designator);
+      item.setString(Tag.CodeMeaning, VR.LO, "Breast");
+      dcm.newSequence(Tag.AnatomicRegionSequence, 1).add(item);
+
+      var region = AnatomicRegion.read(dcm);
+
+      assertEquals(BodyPart.BREAST, region.getRegion());
+      assertTrue(region.isIn(RegionGroup.BREAST));
+    }
+
     @Test
     void reads_a_retired_snomed_rt_code_as_its_body_part() {
       var dcm = new Attributes();

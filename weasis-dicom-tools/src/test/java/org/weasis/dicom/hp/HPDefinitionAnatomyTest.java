@@ -53,6 +53,23 @@ class HPDefinitionAnatomyTest {
   }
 
   @Test
+  void a_retired_code_of_the_image_under_an_older_snomed_designator_is_resolved() {
+    // mammography files of the 2000s: the breast as T-04000 with the designator SNM3
+    Attributes image = image("MG", null, "L");
+    Attributes item = new Attributes();
+    item.setString(Tag.CodeValue, VR.SH, "T-04000");
+    item.setString(Tag.CodingSchemeDesignator, VR.SH, "SNM3");
+    item.setString(Tag.CodeMeaning, VR.LO, "Breast");
+    image.newSequence(Tag.AnatomicRegionSequence, 1).add(item);
+
+    assertAll(
+        () -> assertTrue(definition("MG", "SCT", "76752008", null).appliesTo(image)),
+        () -> assertTrue(definition("MG", "SNM3", "T-04000", "L").appliesTo(image)),
+        () -> assertTrue(definition("MG", "99SDM", "T-04000", null).appliesTo(image)),
+        () -> assertFalse(definition("MG", "SCT", "39607008", null).appliesTo(image), "lung"));
+  }
+
+  @Test
   void the_anatomic_region_sequence_of_the_image_wins_over_body_part_examined() {
     HPDefinition liver = definition(null, "SCT", "10200004", null);
     Attributes image = image("CT", "CHEST", null);

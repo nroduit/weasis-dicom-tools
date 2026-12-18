@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -535,9 +536,24 @@ public final class AnatomicBuilder {
   /** Designator of the retired SNOMED-RT identifiers (e.g. {@code T-28000}). */
   public static final String RETIRED_SNOMED_RT = "SRT"; // NON-NLS
 
+  // SNOMED identifiers of the same form under the designators used before SRT (PS3.16 Section 8)
+  private static final Set<String> RETIRED_SNOMED_DESIGNATORS =
+      Set.of(RETIRED_SNOMED_RT, "SNM3", "99SDM"); // NON-NLS
+
+  /**
+   * Whether a Coding Scheme Designator names the retired SNOMED identifiers (e.g. {@code T-28000}):
+   * {@code SRT}, or the older {@code SNM3} and {@code 99SDM} that files of the 2000s still carry
+   * with the same identifiers.
+   */
+  public static boolean isRetiredSnomedDesignator(String designator) {
+    return StringUtil.hasText(designator)
+        && RETIRED_SNOMED_DESIGNATORS.contains(designator.trim().toUpperCase(Locale.ROOT));
+  }
+
   /**
    * The body part of a retired SNOMED-RT identifier, from the "SNOMED-RT ID (Retired)" column of
-   * PS3.16 Table L-1; files coded before SNOMED CT concept ids still carry them.
+   * PS3.16 Table L-1; files coded before SNOMED CT concept ids still carry them, under one of the
+   * designators of {@link #isRetiredSnomedDesignator}.
    *
    * @return the body part, or null when the identifier is unknown
    */

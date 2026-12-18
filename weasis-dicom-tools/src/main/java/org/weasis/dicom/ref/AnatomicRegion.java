@@ -166,8 +166,9 @@ public class AnatomicRegion {
       return item;
     }
 
-    // Retired SNOMED-RT identifiers of PS3.16 Table L-1, from files coded before SNOMED CT ids
-    if (AnatomicBuilder.RETIRED_SNOMED_RT.equals(code.getCodingSchemeDesignator())) {
+    // Retired SNOMED-RT identifiers of PS3.16 Table L-1 (SRT, SNM3, 99SDM), from files coded before
+    // SNOMED CT ids
+    if (AnatomicBuilder.isRetiredSnomedDesignator(code.getCodingSchemeDesignator())) {
       item = AnatomicBuilder.getBodyPartFromRetiredSrtCode(codeValue);
       if (item != null) {
         return item;

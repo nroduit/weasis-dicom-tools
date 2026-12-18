@@ -13,14 +13,29 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      # A tag on a maintenance branch (e.g. 5.35.x) must not rewrite the CHANGELOG.md
+      # of master: its release notes start at the previous tag of the same branch.
+      - name: Find the branch of the tag
+        id: branch
+        run: |
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "on_master=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on_master=false" >> "$GITHUB_OUTPUT"
+            echo "previous_tag=$(git describe --tags --abbrev=0 "$GITHUB_SHA^")" >> "$GITHUB_OUTPUT"
+          fi
       - name: Changelog Generator from github issues
         id: generate_changelog_file
+        if: steps.branch.outputs.on_master == 'true'
         uses: heinrichreimer/github-changelog-generator-action@e60b5a2bd9fcd88dadf6345ff8327863fb8b490f
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           compareLink: true
       - name: Git Auto Commit
         id: commit
+        if: steps.branch.outputs.on_master == 'true'
         uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c
         with:
           branch: master
@@ -28,12 +43,23 @@ jobs:
           file_pattern: "CHANGELOG.md"
       - name: Extract release notes
         id: extract-release-notes
+        if: steps.branch.outputs.on_master == 'true'
         uses: ffurrer2/extract-release-notes@273da39a24fb7db106a35526c8162815faffd31d # v3.1.0
         with:
           release_notes_file: CHANGELOG.md
       - name: Create release
+        if: steps.branch.outputs.on_master == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_NOTES: ${{ steps.extract-release-notes.outputs.release_notes }}
           TAG_NAME: ${{ github.ref_name }}
         run: gh release create "$TAG_NAME" --notes "$RELEASE_NOTES" --title "$TAG_NAME"
+      - name: Create maintenance release
+        if: steps.branch.outputs.on_master == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_name }}
+          PREVIOUS_TAG: ${{ steps.branch.outputs.previous_tag }}
+        run: >-
+          gh release create "$TAG_NAME" --title "$TAG_NAME" --latest=false
+          --generate-notes --notes-start-tag "$PREVIOUS_TAG"

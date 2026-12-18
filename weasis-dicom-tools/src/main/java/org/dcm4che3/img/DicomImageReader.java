@@ -672,11 +672,22 @@ public class DicomImageReader extends ImageReader {
       }
     }
 
-    if (pixelInfo.bigEndian) dcmFlags |= Imgcodecs.DICOM_FLAG_BIGENDIAN;
+    dcmFlags |= bigEndianFlag(pixelInfo.bigEndian, desc, pixelInfo.pixelDataVR.vr.numEndianBytes());
     if (pixelInfo.floatPixelData) dcmFlags |= Imgcodecs.DICOM_FLAG_FLOAT;
     if (UID.RLELossless.equals(tsuid)) dcmFlags |= Imgcodecs.DICOM_FLAG_RLE;
 
     return dcmFlags;
+  }
+
+  /**
+   * 1-bit pixel data in OB has the same bytes in big endian as in little endian, the first pixel in
+   * the least significant bit (PS3.5 8.1.1): the native reader up to 5.1.0-dcm read the bits of a
+   * big endian stream the other way round. 1-bit data in OW (16-bit words to swap) needs the reader
+   * fixed after 5.1.0-dcm.
+   */
+  private static int bigEndianFlag(boolean bigEndian, ImageDescriptor desc, int streamVR) {
+    boolean swap = bigEndian && !(desc.getBitsAllocated() == 1 && streamVR == 1);
+    return swap ? Imgcodecs.DICOM_FLAG_BIGENDIAN : 0;
   }
 
   private static int signedFlag(TransferSyntaxType type, ImageDescriptor desc, boolean rawData) {
@@ -727,7 +738,7 @@ public class DicomImageReader extends ImageReader {
         dcmFlags |= Imgcodecs.DICOM_FLAG_FORCE_RGB_CONVERSION;
       }
     }
-    if (bdis.isBigEndian()) dcmFlags |= Imgcodecs.DICOM_FLAG_BIGENDIAN;
+    dcmFlags |= bigEndianFlag(bdis.isBigEndian(), desc, bdis.getPixelDataVR().numEndianBytes());
     if (bdis.isFloatPixelData()) dcmFlags |= Imgcodecs.DICOM_FLAG_FLOAT;
     if (UID.RLELossless.equals(tsuid)) dcmFlags |= Imgcodecs.DICOM_FLAG_RLE;
 

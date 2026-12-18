@@ -404,4 +404,23 @@ class DicomImageReaderEncodingTest {
 
     assertArrayEquals(repeat(77), frames.get(0));
   }
+
+  @Test
+  void one_bit_pixels_of_a_big_endian_file_are_read_least_significant_bit_first()
+      throws IOException {
+    var attrs = image(1, 1, 1, 1, 0, false, "MONOCHROME2");
+    // 16 x 16 pixels: the first pixel of each byte set (0x01), the others clear
+    byte[] packed = new byte[ROWS * COLUMNS / 8];
+    Arrays.fill(packed, (byte) 0x01);
+    attrs.setBytes(Tag.PixelData, VR.OB, packed);
+    double[] expected = new double[ROWS * COLUMNS];
+    for (int i = 0; i < expected.length; i += 8) {
+      expected[i] = 1;
+    }
+
+    for (String tsuid : new String[] {UID.ExplicitVRLittleEndian, UID.ExplicitVRBigEndian}) {
+      var frames = readFrames(write("bits-" + tsuid + ".dcm", attrs, tsuid));
+      assertArrayEquals(expected, frames.get(0), tsuid);
+    }
+  }
 }

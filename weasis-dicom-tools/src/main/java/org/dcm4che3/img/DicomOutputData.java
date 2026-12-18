@@ -295,7 +295,8 @@ public class DicomOutputData {
     int channels = CvType.channels(firstImage.type());
 
     int imageSize = firstImage.width() * firstImage.height();
-    int totalLength = images.size() * imageSize * (int) firstImage.elemSize();
+    int sampleSize = isUnsigned32(type, desc) ? Integer.BYTES : (int) firstImage.elemSize1();
+    int totalLength = images.size() * imageSize * channels * sampleSize;
 
     return new PixelDataInfo(type, channels, imageSize, totalLength);
   }
@@ -306,9 +307,20 @@ public class DicomOutputData {
       case CvType.CV_16U, CvType.CV_16S -> new ShortDataWriter().write(dos, info);
       case CvType.CV_32S -> new IntDataWriter().write(dos, info);
       case CvType.CV_32F -> new FloatDataWriter().write(dos, info);
-      case CvType.CV_64F -> new DoubleDataWriter().write(dos, info);
+      case CvType.CV_64F ->
+          (isUnsigned32(info.type(), desc) ? new UnsignedIntDataWriter() : new DoubleDataWriter())
+              .write(dos, info);
       default -> throw new IllegalStateException("Cannot write unknown image type: " + info.type());
     }
+  }
+
+  /**
+   * 32-bit unsigned integer values are decoded as 64-bit floats when one reaches 2^31 (see {@code
+   * StoredValues}): they are written back as the 32-bit integers of the source. Float Pixel Data
+   * (Bits Allocated 32) is decoded as 32-bit floats, never as 64-bit ones.
+   */
+  private static boolean isUnsigned32(int depth, ImageDescriptor desc) {
+    return depth == CvType.CV_64F && desc.getBitsAllocated() == 32 && !desc.isSigned();
   }
 
   /** Adapts DICOM attributes for raw image data format. */
@@ -329,7 +341,8 @@ public class DicomOutputData {
       Attributes data, PlanarImage img, ImageAttributes attrs, ImageDescriptor desc) {
     // The bytes written come from the decoded image, so its sample size is the only valid source
     // for BitsAllocated (e.g. a 16-bit PALETTE COLOR source is decoded to 8-bit RGB).
-    int bitsAllocated = (int) img.elemSize1() * 8;
+    int bitsAllocated =
+        isUnsigned32(CvType.depth(img.type()), desc) ? Integer.SIZE : (int) img.elemSize1() * 8;
     int bitsStored = Math.min(desc.getBitsStored(), bitsAllocated);
     data.setInt(Tag.Columns, VR.US, img.width());
     data.setInt(Tag.Rows, VR.US, img.height());
@@ -717,6 +730,24 @@ public class DicomOutputData {
         var img = convertImage(imageSupplier); // Do not release the image here
         img.get(0, 0, data);
         buffer.clear().asDoubleBuffer().put(data);
+        dos.write(buffer.array());
+      }
+    }
+  }
+
+  private class UnsignedIntDataWriter extends PixelDataWriter {
+    @Override
+    void write(DicomOutputStream dos, PixelDataInfo info) throws IOException {
+      double[] data = new double[info.imageSize() * info.channels()];
+      var buffer = ByteBuffer.allocate(data.length * Integer.BYTES).order(ByteOrder.LITTLE_ENDIAN);
+
+      for (var imageSupplier : images) {
+        var img = convertImage(imageSupplier); // Do not release the image here
+        img.get(0, 0, data);
+        var values = buffer.clear().asIntBuffer();
+        for (double v : data) {
+          values.put((int) (long) v);
+        }
         dos.write(buffer.array());
       }
     }

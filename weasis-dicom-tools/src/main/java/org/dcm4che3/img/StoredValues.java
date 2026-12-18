@@ -39,9 +39,13 @@ final class StoredValues {
   static ImageCV normalize(ImageCV img, ImageDescriptor desc, boolean nativeEncoding) {
     int depth = CvType.depth(img.type());
     int bitsStored = desc.getBitsStored();
-    // 1-bit data is unpacked to 0 and 255 by the native reader, float data has no stored bits
-    if (img.empty() || bitsStored <= 1 || depth > CvType.CV_32S || desc.isFloatPixelData()) {
+    // Float data (decoded as CV_32F or CV_64F) has no stored bits
+    if (img.empty() || bitsStored < 1 || depth > CvType.CV_32S) {
       return img;
+    }
+    if (desc.getBitsAllocated() == 1) {
+      // PS3.5 8.1.1: a 1-bit sample is 0 or 1; the native reader unpacks the bits to 0 and 255
+      return depth == CvType.CV_8U ? clamp(img, 1, false) : img;
     }
     // The bits above High Bit carry the overlays, removed when rendering (ImageRendering)
     if (nativeEncoding && !desc.getEmbeddedOverlay().isEmpty()) {
@@ -54,6 +58,9 @@ final class StoredValues {
         depth == CvType.CV_8S || depth == CvType.CV_16S || depth == CvType.CV_32S;
     int shift = nativeEncoding ? shift(desc, container) : 0;
     int target = targetDepth(signed, bits, container);
+    if (!signed && bits == 32 && depth == CvType.CV_32S) {
+      return unsigned32(img);
+    }
     if (shift == 0 && depth == target && inRange(img, bits, signed)) {
       return img;
     }
@@ -101,6 +108,33 @@ final class StoredValues {
 
   private static double maxValue(int bits, boolean signed) {
     return signed ? Math.pow(2, bits - 1.0) - 1 : Math.pow(2, bits) - 1;
+  }
+
+  /**
+   * 32-bit unsigned values are decoded as signed 32-bit integers, the only 32-bit integer type of
+   * OpenCV: an image holding a value from 2^31 is converted to 64-bit floats, which keep every
+   * value exactly; the others stay as they are.
+   */
+  private static ImageCV unsigned32(ImageCV img) {
+    Mat oneChannel = img.channels() == 1 ? img : img.reshape(1);
+    if (Core.minMaxLoc(oneChannel).minVal >= 0) {
+      return img;
+    }
+    ImageCV dst = new ImageCV();
+    img.convertTo(dst, CvType.CV_64FC(img.channels()));
+    Mat negative = new Mat();
+    Mat offset = new Mat();
+    try {
+      // 255 where the value is negative, turned into 2^32 there and 0 elsewhere
+      Core.compare(img, Scalar.all(0), negative, Core.CMP_LT);
+      negative.convertTo(offset, dst.type(), 4294967296.0 / 255);
+      Core.add(dst, offset, dst);
+    } finally {
+      negative.release();
+      offset.release();
+    }
+    img.release();
+    return dst;
   }
 
   private static ImageCV clamp(ImageCV img, int bits, boolean signed) {

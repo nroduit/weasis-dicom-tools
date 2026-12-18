@@ -22,6 +22,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.zip.Deflater;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageTypeSpecifier;
@@ -314,5 +315,93 @@ class DicomImageReaderEncodingTest {
       maxDifference = Math.max(maxDifference, Math.abs(values[3 * i] - (argb & 0xFF)));
     }
     assertTrue(maxDifference <= 8, "largest difference " + maxDifference);
+  }
+
+  private static byte[] deflateRaw(byte[] data) {
+    var deflater = new Deflater(Deflater.BEST_COMPRESSION, true);
+    try {
+      deflater.setInput(data);
+      deflater.finish();
+      var out = new ByteArrayOutputStream();
+      byte[] chunk = new byte[4096];
+      while (!deflater.finished()) {
+        out.write(chunk, 0, deflater.deflate(chunk));
+      }
+      byte[] bytes = out.toByteArray();
+      return bytes.length % 2 == 0 ? bytes : Arrays.copyOf(bytes, bytes.length + 1);
+    } finally {
+      deflater.end();
+    }
+  }
+
+  /** Rewrites a native file under a syntax that encapsulates its frames, one fragment each. */
+  private Path encapsulateNative(Path source, String tsuid) throws IOException {
+    Attributes attrs;
+    try (var dis = new DicomInputStream(source.toFile())) {
+      dis.setIncludeBulkData(IncludeBulkData.YES);
+      attrs = dis.readDataset();
+    }
+    byte[] pixels = attrs.getBytes(Tag.PixelData);
+    int frames = attrs.getInt(Tag.NumberOfFrames, 1);
+    int length = pixels.length / frames;
+    Fragments fragments = attrs.newFragments(Tag.PixelData, VR.OB, frames + 1);
+    fragments.add(new byte[0]);
+    for (int f = 0; f < frames; f++) {
+      byte[] frame = Arrays.copyOfRange(pixels, f * length, (f + 1) * length);
+      fragments.add(UID.DeflatedImageFrameCompression.equals(tsuid) ? deflateRaw(frame) : frame);
+    }
+    return write(source.getFileName() + "-" + tsuid + ".dcm", attrs, tsuid);
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        UID.EncapsulatedUncompressedExplicitVRLittleEndian,
+        UID.DeflatedImageFrameCompression
+      })
+  void frames_of_an_encapsulated_native_syntax_are_read(String tsuid) throws IOException {
+    for (int samples : new int[] {1, 3}) {
+      Path source = multiFrameSource(samples);
+      var expected = readFrames(source);
+
+      var frames = readFrames(encapsulateNative(source, tsuid));
+
+      assertEquals(2, frames.size());
+      for (int f = 0; f < 2; f++) {
+        assertArrayEquals(expected.get(f), frames.get(f), "samples " + samples + ", frame " + f);
+      }
+    }
+  }
+
+  @Test
+  void planar_frames_of_an_encapsulated_native_syntax_keep_their_layout() throws IOException {
+    var attrs = image(1, 3, 8, 8, 7, false, "RGB");
+    attrs.setInt(Tag.PlanarConfiguration, VR.US, 1);
+    byte[] pixels = new byte[3 * ROWS * COLUMNS];
+    for (int c = 0; c < 3; c++) {
+      Arrays.fill(pixels, c * ROWS * COLUMNS, (c + 1) * ROWS * COLUMNS, (byte) (50 * (c + 1)));
+    }
+    attrs.setBytes(Tag.PixelData, VR.OB, pixels);
+    Path source = write("planar.dcm", attrs, UID.ExplicitVRLittleEndian);
+
+    var frames =
+        readFrames(encapsulateNative(source, UID.EncapsulatedUncompressedExplicitVRLittleEndian));
+
+    // OpenCV gives the samples in BGR order
+    double[] values = frames.get(0);
+    assertArrayEquals(new double[] {150, 100, 50}, Arrays.copyOf(values, 3));
+  }
+
+  @Test
+  void planar_configuration_on_a_single_sample_does_not_read_three_planes() throws IOException {
+    var attrs = image(1, 1, 8, 8, 7, false, "MONOCHROME2");
+    attrs.setInt(Tag.PlanarConfiguration, VR.US, 1);
+    byte[] pixels = new byte[ROWS * COLUMNS];
+    Arrays.fill(pixels, (byte) 77);
+    attrs.setBytes(Tag.PixelData, VR.OB, pixels);
+
+    var frames = readFrames(write("planar-mono.dcm", attrs, UID.ExplicitVRLittleEndian));
+
+    assertArrayEquals(repeat(77), frames.get(0));
   }
 }

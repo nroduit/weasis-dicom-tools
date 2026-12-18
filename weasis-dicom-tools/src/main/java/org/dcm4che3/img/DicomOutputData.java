@@ -344,9 +344,15 @@ public class DicomOutputData {
 
   private static void setPhotometricInterpretation(
       Attributes data, PlanarImage img, ImageDescriptor desc) {
-    String pmi = desc.getPhotometricInterpretation().toString();
+    PhotometricInterpretation source = desc.getPhotometricInterpretation();
+    String pmi = source.toString();
     if (img.channels() > 1) {
       pmi = PhotometricInterpretation.RGB.toString();
+      if (isYbrWithRounding(source)) {
+        // Intentional: PS3.3 C.7.6.1.1.5 defines Lossy Image Compression for a compression, but the
+        // YCbCr to RGB conversion rounds the samples, so the RGB written is not the original data
+        data.setString(Tag.LossyImageCompression, VR.CS, "01");
+      }
       data.setInt(Tag.PlanarConfiguration, VR.US, 0);
       // PS3.3 C.7.6.3: the Palette Color Lookup Table Module is only present with PALETTE COLOR
       PaletteColorUtils.removePaletteColorLookupTable(data);
@@ -361,7 +367,7 @@ public class DicomOutputData {
     var settings = determineCompressionSettings(param, characteristics, (int) img.elemSize1());
     var encodingParams = buildEncodingParameters(img, settings, characteristics, param);
 
-    updateDicomAttributes(data, img, characteristics);
+    updateDicomAttributes(data, img, characteristics, settings.bitCompressedForEncoder());
 
     return encodingParams;
   }
@@ -483,13 +489,20 @@ public class DicomOutputData {
   }
 
   private void updateDicomAttributes(
-      Attributes data, PlanarImage img, ImageCharacteristics characteristics) {
+      Attributes data, PlanarImage img, ImageCharacteristics characteristics, int streamPrecision) {
+    // The encoder may code the samples with more bits than stored (8 bits in 16 as a 12-bit JPEG,
+    // signed values as a 16-bit JPEG-LS): Bits Stored follows the precision of the stream, so that
+    // the header and the code stream agree (PS3.5 8.2); the values are unchanged
+    int bitsStored =
+        Math.min(
+            Math.max(characteristics.bitCompressed(), streamPrecision),
+            characteristics.bitAllocated());
     data.setInt(Tag.Columns, VR.US, img.width());
     data.setInt(Tag.Rows, VR.US, img.height());
     data.setInt(Tag.SamplesPerPixel, VR.US, characteristics.channels());
     data.setInt(Tag.BitsAllocated, VR.US, characteristics.bitAllocated());
-    data.setInt(Tag.BitsStored, VR.US, characteristics.bitCompressed());
-    data.setInt(Tag.HighBit, VR.US, characteristics.bitCompressed() - 1);
+    data.setInt(Tag.BitsStored, VR.US, bitsStored);
+    data.setInt(Tag.HighBit, VR.US, bitsStored - 1);
     data.setInt(Tag.PixelRepresentation, VR.US, characteristics.signed() ? 1 : 0);
 
     setPhotometricInterpretation(data, img, desc);
@@ -498,6 +511,14 @@ public class DicomOutputData {
       data.setString(
           Tag.PhotometricInterpretation, VR.CS, PhotometricInterpretation.YBR_FULL.toString());
     }
+  }
+
+  /** The YCbCr models a decoder converts to RGB with rounding (PS3.3 C.7.6.3.1.2). */
+  private static boolean isYbrWithRounding(PhotometricInterpretation pmi) {
+    return switch (pmi) {
+      case YBR_FULL, YBR_FULL_422, YBR_PARTIAL_422, YBR_PARTIAL_420 -> true;
+      default -> false;
+    };
   }
 
   private static boolean isIjgLossySyntax(String uid) {

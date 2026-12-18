@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.stream.IntStream;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageTypeSpecifier;
@@ -445,12 +447,15 @@ public class DicomImageReader extends ImageReader {
 
     ImageDescriptor desc = getImageDescriptor();
     String tsuid = bdis.getTransferSyntax();
+    if (isEncapsulatedNative(tsuid)) {
+      return readEncapsulatedNative(toArray(bdis.getBytes(frameIndex)), tsuid, desc, param);
+    }
     int dcmFlags = buildBytesDecodingFlags(tsuid, desc, frameIndex, param);
 
-    var buffer = createMatFromBytes(bdis.getBytes(frameIndex));
     TransferSyntaxType type = TransferSyntaxType.forUID(tsuid);
     boolean isRawData = type == TransferSyntaxType.NATIVE || type == TransferSyntaxType.RLE;
 
+    var buffer = createMatFromBytes(bdis.getBytes(frameIndex));
     ImageCV imageCV =
         isRawData
             ? readRawBytesData(buffer, dcmFlags, desc)
@@ -523,6 +528,10 @@ public class DicomImageReader extends ImageReader {
     }
 
     String tsuid = dis.getMetadata().getTransferSyntaxUID();
+    if (isEncapsulatedNative(tsuid)) {
+      byte[] data = readFrameBytes(segmentedStream, Integer.MAX_VALUE);
+      return readEncapsulatedNative(data, tsuid, getImageDescriptor(), param);
+    }
     int dcmFlags =
         buildDecodingFlags(tsuid, getImageDescriptor(), pixelInfo, segmentedStream, param);
 
@@ -679,9 +688,12 @@ public class DicomImageReader extends ImageReader {
   }
 
   private ImageCV readRawBytesData(Mat buffer, int dcmFlags, ImageDescriptor desc) {
+    return readRawMat(buffer, dcmFlags, desc, bdis.getPixelDataVR().numEndianBytes());
+  }
+
+  private static ImageCV readRawMat(Mat buffer, int dcmFlags, ImageDescriptor desc, int streamVR) {
     int bitsStored = desc.getBitsStored();
     int bits = (bitsStored <= 8 && desc.getBitsAllocated() > 8) ? 9 : bitsStored;
-    int streamVR = bdis.getPixelDataVR().numEndianBytes();
 
     var dicomParams =
         new MatOfInt(
@@ -745,10 +757,16 @@ public class DicomImageReader extends ImageReader {
    */
   private byte[] readFrameStart(ExtendSegmentedInputImageStream segmentedStream)
       throws IOException {
+    return readFrameBytes(segmentedStream, MAX_JPEG_HEADER_LENGTH);
+  }
+
+  /** Reads the bytes of a frame, its fragments joined, up to {@code maxLength}. */
+  private byte[] readFrameBytes(ExtendSegmentedInputImageStream segmentedStream, int maxLength)
+      throws IOException {
     long[] positions = segmentedStream.segmentPositions();
     int[] lengths = segmentedStream.segmentLengths();
     long total = Arrays.stream(lengths).asLongStream().sum();
-    ByteBuffer buffer = ByteBuffer.allocate((int) Math.min(total, MAX_JPEG_HEADER_LENGTH));
+    ByteBuffer buffer = ByteBuffer.allocate((int) Math.min(total, maxLength));
     try (SeekableByteChannel channel =
         Files.newByteChannel(dis.getPath(), StandardOpenOption.READ)) {
       for (int i = 0; i < positions.length && buffer.hasRemaining(); i++) {
@@ -1098,7 +1116,9 @@ public class DicomImageReader extends ImageReader {
           UID.HTJ2K,
           UID.JPEGXL,
           UID.JPEGXLLossless,
-          UID.JPEGXLJPEGRecompression ->
+          UID.JPEGXLJPEGRecompression,
+          UID.EncapsulatedUncompressedExplicitVRLittleEndian,
+          UID.DeflatedImageFrameCompression ->
           true;
       default -> false;
     };
@@ -1130,6 +1150,85 @@ public class DicomImageReader extends ImageReader {
       case OB, OD, OF, OL, OW, UN -> length > 64;
       default -> false;
     };
+  }
+
+  /**
+   * Whether the transfer syntax is one of the two that encapsulate native frames, one fragment per
+   * frame: Encapsulated Uncompressed Explicit VR Little Endian, and Deflated Image Frame
+   * Compression, where each frame is deflated on its own (RFC 1951, without a zlib header).
+   */
+  static boolean isEncapsulatedNative(String tsuid) {
+    return UID.EncapsulatedUncompressedExplicitVRLittleEndian.equals(tsuid)
+        || UID.DeflatedImageFrameCompression.equals(tsuid);
+  }
+
+  private PlanarImage readEncapsulatedNative(
+      byte[] data, String tsuid, ImageDescriptor desc, DicomImageReadParam param)
+      throws IOException {
+    int frameLength =
+        desc.getPhotometricInterpretation()
+            .frameLength(
+                desc.getColumns(), desc.getRows(), desc.getSamples(), desc.getBitsAllocated());
+    byte[] frame = nativeFrame(data, tsuid, frameLength);
+    // The frame is little endian whatever the VR of the fragments (OB)
+    ImageCV imageCV =
+        readRawMat(
+            toMat(frame),
+            signedFlag(TransferSyntaxType.NATIVE, desc, true),
+            desc,
+            Math.max(1, desc.getBitsAllocated() / 8));
+    if (imageCV.empty()) {
+      throw new IOException("Cannot decode the pixel data of a frame (%s)".formatted(tsuid));
+    }
+    return applyReleaseImageAfterProcessing(StoredValues.normalize(imageCV, desc, true), param);
+  }
+
+  /** The native bytes of one frame of an encapsulated native syntax, without padding. */
+  static byte[] nativeFrame(byte[] data, String tsuid, int frameLength) throws IOException {
+    if (!UID.DeflatedImageFrameCompression.equals(tsuid)) {
+      if (data.length < frameLength) {
+        throw new IOException(
+            "Pixel data truncated: %d bytes in the frame, %d expected"
+                .formatted(data.length, frameLength));
+      }
+      return data.length == frameLength ? data : Arrays.copyOf(data, frameLength);
+    }
+    Inflater inflater = new Inflater(true);
+    try {
+      inflater.setInput(data);
+      byte[] frame = new byte[frameLength];
+      int n = 0;
+      while (n < frameLength && !inflater.finished()) {
+        int read = inflater.inflate(frame, n, frameLength - n);
+        if (read == 0 && (inflater.needsInput() || inflater.needsDictionary())) {
+          break;
+        }
+        n += read;
+      }
+      if (n < frameLength) {
+        throw new IOException(
+            "Pixel data truncated: %d bytes inflated, %d expected".formatted(n, frameLength));
+      }
+      return frame;
+    } catch (DataFormatException e) {
+      throw new IOException("Cannot inflate the frame", e);
+    } finally {
+      inflater.end();
+    }
+  }
+
+  private static byte[] toArray(ByteBuffer byteBuffer) {
+    ByteBuffer b = byteBuffer.duplicate();
+    b.rewind();
+    byte[] out = new byte[b.limit()];
+    b.get(out);
+    return out;
+  }
+
+  private static Mat toMat(byte[] data) {
+    Mat buffer = new Mat(1, data.length, CvType.CV_8UC1);
+    buffer.put(0, 0, data);
+    return buffer;
   }
 
   private static Mat createMatFromBytes(ByteBuffer byteBuffer) {

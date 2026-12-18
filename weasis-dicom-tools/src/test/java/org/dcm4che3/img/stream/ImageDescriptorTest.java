@@ -59,7 +59,8 @@ class ImageDescriptorTest {
       assertEquals(15, descriptor.getHighBit());
       assertEquals(1, descriptor.getPixelRepresentation());
       assertTrue(descriptor.isSigned());
-      assertTrue(descriptor.isBanded());
+      // Planar Configuration 1 on a single sample has no meaning (PS3.3 C.7.6.3.1.3)
+      assertFalse(descriptor.isBanded());
 
       // DICOM metadata
       assertEquals("1.2.840.10008.5.1.4.1.1.2", descriptor.getSopClassUID());
@@ -185,6 +186,7 @@ class ImageDescriptorTest {
       attributes.setInt(Tag.BitsAllocated, VR.US, bitsAllocated);
       attributes.setInt(Tag.BitsStored, VR.US, bitsStored);
       attributes.setInt(Tag.PixelRepresentation, VR.US, pixelRepresentation);
+      attributes.setInt(Tag.SamplesPerPixel, VR.US, 3);
       attributes.setInt(Tag.PlanarConfiguration, VR.US, expectedBanded ? 1 : 0);
 
       var descriptor = new ImageDescriptor(attributes);
@@ -200,6 +202,16 @@ class ImageDescriptorTest {
   @Nested
   @DisplayName("Multiframe Tests")
   class Multiframe_Tests {
+
+    @ParameterizedTest
+    @CsvSource({"1, 0, false", "1, 1, false", "1, 2, false", "3, 0, false", "3, 1, true"})
+    void should_be_banded_only_with_several_samples(int samples, int planar, boolean banded) {
+      var attributes = new Attributes();
+      attributes.setInt(Tag.SamplesPerPixel, VR.US, samples);
+      attributes.setInt(Tag.PlanarConfiguration, VR.US, planar);
+
+      assertEquals(banded, new ImageDescriptor(attributes).isBanded());
+    }
 
     @Test
     void should_handle_multiframe_images_correctly() {

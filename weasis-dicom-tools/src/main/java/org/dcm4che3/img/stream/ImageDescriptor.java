@@ -307,7 +307,9 @@ public final class ImageDescriptor {
   }
 
   public boolean isBanded() {
-    return planarConfiguration != 0;
+    // PS3.3 C.7.6.3.1.3: Planar Configuration only applies to more than one sample per pixel; a
+    // value on a single sample must not make the decoder read three planes
+    return samples > 1 && planarConfiguration != 0;
   }
 
   public LookupTableCV getPaletteColorLookupTable() {

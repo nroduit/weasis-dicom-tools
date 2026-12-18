@@ -441,6 +441,71 @@ class DicomOutputDataTest {
           data.getString(Tag.PhotometricInterpretation));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+      "1.2.840.10008.1.2.4.70, 12", // 8 bits in 16 coded as a 12-bit JPEG lossless stream
+      "1.2.840.10008.1.2.4.80, 16", // signed values coded as a 16-bit JPEG-LS stream
+      "1.2.840.10008.1.2.4.90, 8" // JPEG 2000 codes the bits stored
+    })
+    void should_write_the_stream_precision_as_bits_stored_for_signed_8_bit_values(
+        String tsuid, int expectedBitsStored) throws IOException {
+      var image = createTestImage(16, 16, CvType.CV_16SC1, -100.0);
+      var desc = createTestDescriptor(16, 8, true);
+      var data = new Attributes();
+      var outputData = new DicomOutputData(image, desc, tsuid);
+
+      outputData.adaptTagsToCompressedImage(
+          data, image, desc, DicomJpegWriteParam.buildDicomImageWriteParam(tsuid));
+
+      assertEquals(16, data.getInt(Tag.BitsAllocated, 0));
+      assertEquals(expectedBitsStored, data.getInt(Tag.BitsStored, 0));
+      assertEquals(expectedBitsStored - 1, data.getInt(Tag.HighBit, 0));
+      assertEquals(1, data.getInt(Tag.PixelRepresentation, 0));
+    }
+
+    private static ImageDescriptor colorDescriptor(PhotometricInterpretation pmi) {
+      var attrs = createBasicDicomAttributes();
+      attrs.setInt(Tag.SamplesPerPixel, VR.US, 3);
+      attrs.setInt(Tag.PlanarConfiguration, VR.US, 0);
+      attrs.setString(Tag.PhotometricInterpretation, VR.CS, pmi.toString());
+      return new ImageDescriptor(attrs);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+      "YBR_FULL, 1.2.840.10008.1.2.4.80, 01",
+      "YBR_FULL_422, 1.2.840.10008.1.2.4.90, 01",
+      "RGB, 1.2.840.10008.1.2.4.80, ",
+      "YBR_RCT, 1.2.840.10008.1.2.4.90, "
+    })
+    void should_mark_lossy_a_ycbcr_image_converted_to_rgb_by_a_lossless_syntax(
+        String photometric, String tsuid, String expectedLossy) throws IOException {
+      var image = createTestImage(16, 16, CvType.CV_8UC3, 128.0);
+      var desc = colorDescriptor(PhotometricInterpretation.valueOf(photometric));
+      var data = new Attributes();
+      var outputData = new DicomOutputData(image, desc, tsuid);
+
+      outputData.adaptTagsToCompressedImage(
+          data, image, desc, DicomJpegWriteParam.buildDicomImageWriteParam(tsuid));
+
+      assertEquals(
+          PhotometricInterpretation.RGB.toString(), data.getString(Tag.PhotometricInterpretation));
+      assertEquals(expectedLossy, data.getString(Tag.LossyImageCompression));
+    }
+
+    @Test
+    void should_mark_lossy_a_ycbcr_image_converted_to_native_rgb() {
+      var image = createTestImage(16, 16, CvType.CV_8UC3, 128.0);
+      var desc = colorDescriptor(PhotometricInterpretation.YBR_FULL);
+      var data = new Attributes();
+
+      DicomOutputData.adaptTagsToRawImage(data, image, desc);
+
+      assertEquals(
+          PhotometricInterpretation.RGB.toString(), data.getString(Tag.PhotometricInterpretation));
+      assertEquals("01", data.getString(Tag.LossyImageCompression));
+    }
+
     @Test
     void should_set_rgb_photometric_interpretation_for_multi_channel_images() {
       var image = createTestImage(16, 16, CvType.CV_8UC3, 128.0);

@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,6 +22,7 @@ import java.awt.Dimension;
 import java.awt.Rectangle;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,6 +35,7 @@ import org.dcm4che3.data.VR;
 import org.dcm4che3.img.stream.BytesWithImageDescriptor;
 import org.dcm4che3.img.stream.DicomFileInputStream;
 import org.dcm4che3.img.stream.ImageDescriptor;
+import org.dcm4che3.io.DicomOutputStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayNameGeneration;
@@ -295,6 +298,95 @@ class DicomImageReaderTest {
     } finally {
       testReader.dispose();
     }
+  }
+
+  /**
+   * 12-bit CT values with an overlay in bit 15 (retired embedded overlay): the overlay bit must not
+   * be taken for a value, which made the range exceed 16 bits and converted the image to float
+   * before the overlay bits could be removed.
+   */
+  @Test
+  void embedded_overlay_bits_are_not_rescaled_into_the_values(@TempDir Path tempDir)
+      throws IOException {
+    short lung = 99;
+    short bar = 1039;
+    short overlayBit = (short) 0x8000;
+    Path file = tempDir.resolve("embedded-overlay.dcm");
+    var dcm = new Attributes();
+    dcm.setString(Tag.SOPClassUID, VR.UI, UID.CTImageStorage);
+    dcm.setString(Tag.SOPInstanceUID, VR.UI, "1.2.3.4");
+    dcm.setInt(Tag.Rows, VR.US, 1);
+    dcm.setInt(Tag.Columns, VR.US, 3);
+    dcm.setInt(Tag.SamplesPerPixel, VR.US, 1);
+    dcm.setString(Tag.PhotometricInterpretation, VR.CS, "MONOCHROME2");
+    dcm.setInt(Tag.BitsAllocated, VR.US, 16);
+    dcm.setInt(Tag.BitsStored, VR.US, 12);
+    dcm.setInt(Tag.HighBit, VR.US, 11);
+    dcm.setInt(Tag.PixelRepresentation, VR.US, 0);
+    dcm.setString(Tag.RescaleIntercept, VR.DS, "-1000");
+    dcm.setString(Tag.RescaleSlope, VR.DS, "1");
+    dcm.setInt(Tag.OverlayRows, VR.US, 1);
+    dcm.setInt(Tag.OverlayColumns, VR.US, 3);
+    dcm.setString(Tag.OverlayType, VR.CS, "G");
+    dcm.setInt(Tag.OverlayOrigin, VR.SS, 1, 1);
+    dcm.setInt(Tag.OverlayBitsAllocated, VR.US, 16);
+    dcm.setInt(Tag.OverlayBitPosition, VR.US, 15);
+    dcm.setBytes(
+        Tag.PixelData, VR.OW, littleEndian(lung, (short) (bar | overlayBit), (short) 2579));
+    try (var out = new DicomOutputStream(file.toFile())) {
+      out.writeDataset(dcm.createFileMetaInformation(UID.ExplicitVRLittleEndian), dcm);
+    }
+
+    var testReader = new DicomImageReader(new DicomImageReaderSpi());
+    try (var inputStream = new DicomFileInputStream(file)) {
+      testReader.setInput(inputStream);
+      var desc = testReader.getImageDescriptor();
+      var param = new DicomImageReadParam();
+      param.setAllowFloatImageConversion(true);
+      PlanarImage stored = testReader.getPlanarImage(0, param);
+
+      // Still the stored values: the overlay can be drawn from them
+      assertEquals(CvType.CV_16UC1, stored.type());
+      assertEquals(bar | 0x8000, (int) stored.toMat().get(0, 1)[0]);
+
+      PlanarImage values = ImageRendering.getImageWithoutEmbeddedOverlay(stored, desc, 0);
+      var adapter = new DicomImageAdapter(values, desc, 0);
+      PlanarImage real = ImageRendering.getModalityLutImage(values, adapter, param);
+      assertEquals(lung - 1000, real.toMat().get(0, 0)[0]);
+      assertEquals(bar - 1000, real.toMat().get(0, 1)[0]);
+      assertEquals(1579, real.toMat().get(0, 2)[0]);
+    } finally {
+      testReader.dispose();
+    }
+  }
+
+  @Test
+  void a_float_image_has_no_embedded_overlay_bits_to_remove() {
+    var dcm = new Attributes();
+    dcm.setInt(Tag.Rows, VR.US, 1);
+    dcm.setInt(Tag.Columns, VR.US, 2);
+    dcm.setInt(Tag.SamplesPerPixel, VR.US, 1);
+    dcm.setString(Tag.PhotometricInterpretation, VR.CS, "MONOCHROME2");
+    dcm.setInt(Tag.BitsAllocated, VR.US, 16);
+    dcm.setInt(Tag.BitsStored, VR.US, 12);
+    dcm.setInt(Tag.HighBit, VR.US, 11);
+    dcm.setInt(Tag.OverlayBitsAllocated, VR.US, 16);
+    dcm.setInt(Tag.OverlayBitPosition, VR.US, 15);
+    var desc = new ImageDescriptor(dcm);
+    var img = new ImageCV(1, 2, CvType.CV_32FC1);
+    img.put(0, 0, -901f, 39f);
+
+    assertEquals(1, desc.getEmbeddedOverlay().size());
+    assertSame(img, ImageRendering.getImageWithoutEmbeddedOverlay(img, desc, 0));
+    assertEquals(-901.0, img.get(0, 0)[0]);
+  }
+
+  private static byte[] littleEndian(short... values) {
+    var buffer = ByteBuffer.allocate(values.length * 2).order(ByteOrder.LITTLE_ENDIAN);
+    for (short v : values) {
+      buffer.putShort(v);
+    }
+    return buffer.array();
   }
 
   @Test

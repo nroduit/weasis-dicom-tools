@@ -209,7 +209,8 @@ public final class ImageRendering {
     Objects.requireNonNull(img);
     List<EmbeddedOverlay> embeddedOverlays = Objects.requireNonNull(desc).getEmbeddedOverlay();
 
-    if (embeddedOverlays.isEmpty()) {
+    // The overlay bits exist only in the stored integer values, not in a rescaled float image
+    if (embeddedOverlays.isEmpty() || CvType.depth(img.type()) > CvType.CV_16S) {
       return img;
     }
 

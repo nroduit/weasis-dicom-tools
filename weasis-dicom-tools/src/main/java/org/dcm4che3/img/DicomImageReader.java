@@ -372,16 +372,25 @@ public class DicomImageReader extends ImageReader {
     if (!forceFloat && mLut.getRescaleSlope().isEmpty()) return image;
     double slope = mLut.getRescaleSlope().orElse(1.0);
     double intercept = mLut.getRescaleIntercept().orElse(0.0);
-    MinMaxLocResult minMax = DicomImageAdapter.getMinMaxValues(image, desc, frameIndex);
-    Pair<Double, Double> rescale = getRescaleSlopeAndIntercept(slope, intercept, minMax);
-    if (forceFloat || slope < 0.5 || rangeOutsideLut(rescale, desc)) {
-      if (!forceFloat) {
-        desc.resetModalityLutForFrame(frameIndex);
+    // The bits above High Bit carry the embedded overlays, not values: they must neither widen the
+    // range nor be rescaled (the mask of ImageRendering does not apply to a float image)
+    PlanarImage values = ImageRendering.getImageWithoutEmbeddedOverlay(image, desc, frameIndex);
+    try {
+      MinMaxLocResult minMax = DicomImageAdapter.getMinMaxValues(values, desc, frameIndex);
+      Pair<Double, Double> rescale = getRescaleSlopeAndIntercept(slope, intercept, minMax);
+      if (forceFloat || slope < 0.5 || rangeOutsideLut(rescale, desc)) {
+        if (!forceFloat) {
+          desc.resetModalityLutForFrame(frameIndex);
+        }
+        return convertToFloatImage(values, slope, intercept, rescale, desc);
       }
-      return convertToFloatImage(image, slope, intercept, rescale, desc);
+      // Keeps the overlay bits, read again from the stored values when the overlays are drawn
+      return image;
+    } finally {
+      if (values != image) {
+        values.release();
+      }
     }
-
-    return image;
   }
 
   private static PlanarImage convertToFloatImage(

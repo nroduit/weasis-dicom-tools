@@ -1,5 +1,22 @@
 # Changelog
 
+## [v5.35.2.8](https://github.com/nroduit/weasis-dicom-tools/tree/v5.35.2.8) (2026-12-23)
+
+[Full Changelog](https://github.com/nroduit/weasis-dicom-tools/compare/v5.35.2.2...v5.35.2.8)
+
+**Merged pull requests:**
+
+- build: bump the maven group across 2 directories with 6 updates [\#72](https://github.com/nroduit/weasis-dicom-tools/pull/72) ([dependabot[bot]](https://github.com/apps/dependabot))
+- ci: bump actions/setup-java from 6.2.0 to 6.3.0 in the actions group [\#71](https://github.com/nroduit/weasis-dicom-tools/pull/71) ([dependabot[bot]](https://github.com/apps/dependabot))
+
+## [v5.35.2.2](https://github.com/nroduit/weasis-dicom-tools/tree/v5.35.2.2) (2026-12-21)
+
+[Full Changelog](https://github.com/nroduit/weasis-dicom-tools/compare/v5.35.2.1...v5.35.2.2)
+
+## [v5.35.2.1](https://github.com/nroduit/weasis-dicom-tools/tree/v5.35.2.1) (2026-12-18)
+
+[Full Changelog](https://github.com/nroduit/weasis-dicom-tools/compare/v5.35.2.7...v5.35.2.1)
+
 ## [v5.35.2.7](https://github.com/nroduit/weasis-dicom-tools/tree/v5.35.2.7) (2026-11-17)
 
 [Full Changelog](https://github.com/nroduit/weasis-dicom-tools/compare/v5.35.2...v5.35.2.7)
